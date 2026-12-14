@@ -77,7 +77,7 @@ renderer / main / preload  ──▶  core  ──▶  shared
 
 | 规则 | 检查内容 |
 |---|---|
-| P-CRED | `safeStorage` 只允许出现在 `src/main/credentials.ts` |
+| P-CRED | `safeStorage` 只允许出现在主进程的 `src/main/credentials.ts` 与 `src/main/memory-repository.ts` |
 | P-NET | `fetch` / `XMLHttpRequest` / `net.request` 只允许出现在 `src/core/adapters/` |
 | P-CAPTURE | `desktopCapturer` 只允许出现在 `src/main/app.ts` |
 | P-MEDIA | `getUserMedia` 只允许出现在对话面板（按住说话）与平台样机 `src/renderer/lab/` |
