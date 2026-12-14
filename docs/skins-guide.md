@@ -57,7 +57,7 @@ my-skin/
 | `frameSize` / `anchor` | 帧尺寸与锚点（脚底位置）；窗口按 `frameSize × 缩放` 开 |
 | `fps` | 动画帧率（1–60）；动作可单独覆盖 |
 | `loop` | `loop` 循环 / `once` 播一次 / `hold` 停在最后一帧 |
-| `actions` | **必须包含 `idle`**；推荐 `listen/think/speak/nod/error` |
+| `actions` | **必须包含 `idle`**；推荐 `listen/think/speak/nod/error`，生命行为需要 `rest/stretch/look` 时也一并提供（缺了会回退 idle，不中断对话） |
 | `sounds` | 可选本地音效（wav/ogg/mp3） |
 
 ## 3. 最快的改色方式
@@ -96,7 +96,7 @@ my-skin/
 
 ## 6. 设计提示
 
-- 动作语义由应用决定：`think` 在等待模型、`speak` 在流式回答、`nod` 在回答完成、`error` 在失败或降级时播放；缺失动作会自动回退到 `idle`，不会中断对话。
+- 动作语义由应用决定：`think` 在等待模型、`speak` 在流式回答、`nod` 在回答完成、`error` 在失败或降级时播放；生命行为还会用 `rest`（久无互动/深夜趴下）、`stretch`（被拖动时）、`look`（鼠标靠近）。缺失动作会自动回退到 `idle`，不会中断对话。
 - 空白区域不挡点击：透明度要真的透明（alpha=0），否则会挡住桌面点击。
 - 锚点放在脚底中心，桌宠会「站在」任务栏上方。
 - 换外观不改变人格、记忆与音色（音色在语音设置里单独配置）。

@@ -48,6 +48,7 @@
 3. **暂停优先**：暂停状态下除 `stop`、`loadSkin`、`getCapabilities` 外全部拒绝（`paused`），且不缓存待播队列。
 4. **静音**：`speak` 与 `playSound` 静音时返回 `muted`，文字气泡不受影响（PRD §3）。
 5. **动作名映射**：模型输出的动作建议必须先映射到当前外观的动作集合，再作为 `playAction` 下发；不得把模型输出当作可执行指令（PRD §5）。
+   表现层动作词表：必需 `idle`；推荐 `listen/think/speak/nod/error`；生命行为系统（ADR-0012）使用可选动作 `rest`（趴下休息）、`stretch`（被拎起/伸懒腰）、`look`（看过来）。可选动作缺失时按同一规则回退 `idle` 并上报 `unsupported_action`，不中断对话。
 6. **音频引用**：由宿主分配、仅本轮有效；表现层不得缓存或跨轮复用 `audioRef`。
 
 ## 3. 事件（表现层 → 宿主）
