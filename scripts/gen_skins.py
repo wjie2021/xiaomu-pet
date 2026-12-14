@@ -54,6 +54,17 @@ PALETTES = {
         "mouth": (30, 84, 96, 255),
         "cheek": (232, 140, 168, 110),
     },
+    # 给非开发者改色用的示例包：换掉下面 6 个色值重新生成，即得到自己的外观。
+    "xiaomu-example": {
+        "name": "示例外观 · 可改色",
+        "body": (150, 120, 200, 255),
+        "body_dark": (116, 88, 164, 255),
+        "belly": (240, 232, 252, 255),
+        "ear": (132, 104, 184, 255),
+        "eye": (34, 28, 46, 255),
+        "mouth": (78, 52, 112, 255),
+        "cheek": (208, 152, 220, 110),
+    },
 }
 
 
@@ -220,14 +231,18 @@ def main() -> None:
     build_skin("xiaomu-test-a", ["idle", "listen", "think", "speak", "nod", "error"], with_sound=True)
     # B 皮肤故意缺少 nod：A02 用它验证「缺动作回退 idle + unsupported_action」。
     build_skin("xiaomu-test-b", ["idle", "listen", "think", "speak"], with_sound=False)
+    # 示例包：完整动作，供非开发者改色/参照（SKIN-01）。
+    build_skin("xiaomu-example", ["idle", "listen", "think", "speak", "nod", "error"], with_sound=True)
     readme = SKINS_DIR / "README.md"
     readme.write_text(
         "# 测试皮肤\n\n"
         "本目录由 `scripts/gen_skins.py` 生成，**不要手改帧文件**；改脚本后重新生成。\n\n"
         "| 皮肤 | 动作 | 用途 |\n|---|---|---|\n"
         "| `xiaomu-test-a` | idle / listen / think / speak / nod / error + tap 音效 | A02 基准：完整演出与音效 |\n"
-        "| `xiaomu-test-b` | idle / listen / think / speak（**故意缺 nod**） | A02 回退：缺动作上报 `unsupported_action` 并回退 idle |\n\n"
-        "规格见 [ADR-0003](../docs/decisions/ADR-0003-skin-format.md)。素材由程序生成，仅用于内部测试，不可对外分发。\n",
+        "| `xiaomu-test-b` | idle / listen / think / speak（**故意缺 nod**） | A02 回退：缺动作上报 `unsupported_action` 并回退 idle |\n"
+        "| `xiaomu-example` | 完整动作 + 音效 | 可改色示例包：改脚本里的色值重新生成，或替换同名帧 |\n\n"
+        "规格与导入方法见 [ADR-0003](../docs/decisions/ADR-0003-skin-format.md) 与 "
+        "[外观制作指南](../docs/skins-guide.md)。素材由程序生成，仅用于内部测试，不可对外分发。\n",
         encoding="utf-8",
     )
     print("[skins] done")

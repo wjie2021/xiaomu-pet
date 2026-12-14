@@ -5,11 +5,12 @@
  * 运行：npm run smoke
  * 说明：截图证据来自测试皮肤，不含任何用户内容；截图数据本身不落盘（P2），只落窗口渲染结果。
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { app } from 'electron';
 import type { PetApp } from './app.ts';
-import { appRoot } from './paths.ts';
+import { appRoot, skinsDir } from './paths.ts';
 import { opaqueRatio } from '../core/pet/hit-test.ts';
 
 interface Check {
@@ -56,7 +57,11 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
     status.capabilities.version === 1 && status.capabilities.actions.includes('nod'),
     `skin=${status.capabilities.skinId} actions=${status.capabilities.actions.join(',')}`,
   );
-  add('frame-url', (status.frameUrl ?? '').endsWith('.png') && existsSync(status.frameUrl!.replace('file://', '')), status.frameUrl ?? 'null');
+  add(
+    'frame-url',
+    (status.frameUrl ?? '').endsWith('.png') && existsSync(fileURLToPath(status.frameUrl!)),
+    status.frameUrl ?? 'null',
+  );
 
   const displays = petApp.displayInfos();
   const bounds = pet.getBounds();
@@ -643,7 +648,78 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
       `disk entries=${afterDeleteReload.entries}`,
     );
 
-    // 语音面板截图（证据）：只有我们自己的 UI 与测试文本    petApp.openBubble();
+    // W-26/W-27：外观导入与表达风格（SKIN-01 / CHAR-01）
+    const library = petApp.skinLibrary();
+    add(
+      'skin-library',
+      library.length >= 3 && library.some((entry) => entry.id === 'xiaomu-example' && entry.builtin),
+      `count=${library.length} ids=${library.map((entry) => entry.id).join(',')}`,
+    );
+    add(
+      'skin-preview',
+      (petApp.skinPreview('xiaomu-test-a') ?? '').startsWith('data:image/png'),
+      '内置外观预览可读',
+    );
+
+    // 导入：复制一份内置皮肤、改 id/name 后导入用户目录
+    const sourceRoot = path.join(userDataDir, 'import-source');
+    rmSync(sourceRoot, { recursive: true, force: true });
+    cpSync(path.join(skinsDir, 'xiaomu-test-a'), sourceRoot, { recursive: true });
+    const sourceManifestPath = path.join(sourceRoot, 'manifest.json');
+    const sourceManifest = JSON.parse(readFileSync(sourceManifestPath, 'utf8')) as Record<string, unknown>;
+    sourceManifest.id = 'xiaomu-imported';
+    sourceManifest.name = '导入测试外观';
+    writeFileSync(sourceManifestPath, JSON.stringify(sourceManifest, null, 2), 'utf8');
+    const imported = petApp.importSkinFromPath(sourceRoot);
+    add(
+      'skin-import',
+      imported.ok && petApp.skinLibrary().some((entry) => entry.id === 'xiaomu-imported' && !entry.builtin),
+      `ok=${imported.ok} error=${imported.error ?? ''}`,
+    );
+    const appliedSkin = imported.ok ? petApp.switchSkin('xiaomu-imported') : null;
+    add('skin-import-apply', appliedSkin?.snapshot.skinId === 'xiaomu-imported', `skin=${appliedSkin?.snapshot.skinId ?? ''}`);
+
+    // 坏包：缺 idle 必须拒绝，且原外观保持不变
+    const badRoot = path.join(userDataDir, 'import-bad');
+    rmSync(badRoot, { recursive: true, force: true });
+    cpSync(path.join(skinsDir, 'xiaomu-test-a'), badRoot, { recursive: true });
+    const badManifestPath = path.join(badRoot, 'manifest.json');
+    const badManifest = JSON.parse(readFileSync(badManifestPath, 'utf8')) as { id: string; actions: Record<string, unknown> };
+    badManifest.id = 'xiaomu-bad';
+    delete badManifest.actions.idle;
+    writeFileSync(badManifestPath, JSON.stringify(badManifest, null, 2), 'utf8');
+    const badImport = petApp.importSkinFromPath(badRoot);
+    add(
+      'skin-import-bad-rejected',
+      !badImport.ok && !!badImport.error && petApp.status().snapshot.skinId === 'xiaomu-imported',
+      `error=${badImport.error ?? ''}`,
+    );
+
+    // 删除导入外观：回退到内置外观
+    const deletedSkin = petApp.deleteSkin('xiaomu-imported');
+    const afterDeleteSkin = petApp.status().snapshot.skinId;
+    add(
+      'skin-delete-fallback',
+      deletedSkin.ok &&
+        !petApp.skinLibrary().some((entry) => entry.id === 'xiaomu-imported') &&
+        petApp.skinLibrary().some((entry) => entry.id === afterDeleteSkin),
+      `ok=${deletedSkin.ok} current=${afterDeleteSkin}`,
+    );
+
+    // 表达风格：warm 切换后请求照常、界面状态可见
+    const warmStatus = petApp.setPersonaStyle('warm');
+    conversation.send('风格切换后还能正常回答吗？');
+    await waitFor(() => !conversation.status().active, 8000);
+    add(
+      'persona-warm',
+      warmStatus.personaStyle === 'warm' &&
+        conversation.status().transcript.some((entry) => entry.role === 'assistant' && entry.final),
+      `style=${warmStatus.personaStyle}`,
+    );
+    petApp.setPersonaStyle('concise');
+
+    // 语音面板截图（证据）：只有我们自己的 UI 与测试文本
+    petApp.openBubble();
     await sleep(700);
     if (petApp.windows.bubble) {
       const voiceUi = await petApp.windows.bubble.capturePage();

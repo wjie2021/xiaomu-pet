@@ -53,6 +53,15 @@ export const SKIN_LIMITS = {
   maxDimension: 4096,
 } as const;
 
+/** 首页/设置里列出的外观条目（不含预览图数据，按需单独取）。 */
+export interface SkinLibraryEntry {
+  id: string;
+  name: string;
+  author: string;
+  license: string;
+  builtin: boolean;
+}
+
 export type SkinErrorCode =
   | 'manifest_unreadable'
   | 'manifest_invalid'

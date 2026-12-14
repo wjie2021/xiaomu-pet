@@ -84,6 +84,14 @@ const api: XiaomuApi = {
   settings: {
     setTokenBudget: (budget) => ipcRenderer.invoke(IPC.hostSetBudget, budget) as Promise<HostStatus>,
     setSpeechConfig: (input) => ipcRenderer.invoke(IPC.hostSetSpeechConfig, input) as Promise<HostStatus>,
+    setPersonaStyle: (style) => ipcRenderer.invoke(IPC.hostSetPersonaStyle, style) as Promise<HostStatus>,
+  },
+  skin: {
+    list: () => ipcRenderer.invoke(IPC.skinList),
+    preview: (id) => ipcRenderer.invoke(IPC.skinPreview, id),
+    importDialog: () =>
+      ipcRenderer.invoke(IPC.skinImport) as Promise<{ ok: boolean; skinId?: string; error?: string }>,
+    delete: (id) => ipcRenderer.invoke(IPC.skinDelete, id) as Promise<{ ok: boolean; error?: string }>,
   },
   lab: {
     listSources: () => ipcRenderer.invoke(IPC.labListSources),

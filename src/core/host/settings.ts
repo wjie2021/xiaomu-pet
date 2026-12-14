@@ -32,6 +32,7 @@ export function defaultSettings(): AppSettings {
     ttsModel: null,
     ttsVoice: null,
     memoryEnabled: true,
+    personaStyle: 'concise',
   };
 }
 
@@ -84,6 +85,7 @@ export function sanitizeSettings(raw: unknown): { settings: AppSettings; dropped
     ttsModel: parseOptionalString(raw.ttsModel, 64),
     ttsVoice: parseOptionalString(raw.ttsVoice, 64),
     memoryEnabled: typeof raw.memoryEnabled === 'boolean' ? raw.memoryEnabled : base.memoryEnabled,
+    personaStyle: raw.personaStyle === 'warm' ? 'warm' : 'concise',
   };
   return { settings, droppedCredentialKeys };
 }

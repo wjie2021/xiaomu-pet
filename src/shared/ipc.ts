@@ -10,6 +10,10 @@ import type { ChatStatus, ModelConfigInput, ModelConfigView } from './chat.ts';
 import type { VoiceStatus } from './voice.ts';
 import type { MemoryStatus } from './memory.ts';
 import type { MemoryEntry } from './memory.ts';
+import type { PersonaStyle } from './persona.ts';
+import type { SkinLibraryEntry } from './skin.ts';
+
+export type { SkinLibraryEntry } from './skin.ts';
 
 export type { AppSettings, PetSnapshot } from './state.ts';
 export type { ChatStatus, ModelConfigInput, ModelConfigView, TranscriptEntry, TranscriptRole, ImageAttachment } from './chat.ts';
@@ -64,6 +68,11 @@ export const IPC = {
   memoryClear: 'memory:clear',
   memorySetActive: 'memory:set-active',
   memorySetEnabled: 'memory:set-enabled',
+  hostSetPersonaStyle: 'host:set-persona-style',
+  skinList: 'skin:list',
+  skinPreview: 'skin:preview',
+  skinImport: 'skin:import',
+  skinDelete: 'skin:delete',
   labListSources: 'lab:list-sources',
   labCapture: 'lab:capture',
   labRecordSent: 'lab:record-sent',
@@ -98,6 +107,8 @@ export interface HostStatus {
   voice: VoiceStatus;
   /** 长期记忆状态（W-21）：条目计数、待确认卡片与加密可用性。 */
   memory: MemoryStatus;
+  /** 表达风格（CHAR-01）。 */
+  personaStyle: PersonaStyle;
 }
 
 export interface DragPayload {
@@ -209,6 +220,17 @@ export interface XiaomuApi {
     setTokenBudget(budget: number | null): Promise<HostStatus>;
     /** 真实语音服务的模型名与音色；空字符串表示使用默认值。 */
     setSpeechConfig(input: { sttModel: string; ttsModel: string; ttsVoice: string }): Promise<HostStatus>;
+    /** 表达风格（CHAR-01）。 */
+    setPersonaStyle(style: PersonaStyle): Promise<HostStatus>;
+  };
+  skin: {
+    list(): Promise<SkinLibraryEntry[]>;
+    /** 预览图（data URL，按需取；没有预览时返回 null）。 */
+    preview(id: string): Promise<string | null>;
+    /** 打开目录选择器并导入用户外观；失败返回可读原因。 */
+    importDialog(): Promise<{ ok: boolean; skinId?: string; error?: string }>;
+    /** 删除用户导入的外观（内置外观不可删）。 */
+    delete(id: string): Promise<{ ok: boolean; error?: string }>;
   };
   lab: {
     listSources(): Promise<CaptureSourceInfo[]>;

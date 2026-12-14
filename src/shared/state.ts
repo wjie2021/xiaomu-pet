@@ -31,6 +31,8 @@ export interface AppSettings {
   ttsVoice: string | null;
   /** 长期记忆总开关；关闭后不读取也不新增（MEM-03）。 */
   memoryEnabled: boolean;
+  /** 表达风格（CHAR-01）：只改语气与动作强度，不改事实与权限。 */
+  personaStyle: 'concise' | 'warm';
 }
 
 export type PetVisualState = 'idle' | 'listen' | 'think' | 'speak' | 'error';

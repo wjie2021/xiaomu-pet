@@ -4,7 +4,7 @@
  * 只做展示与意图上报：轮次、超时、取消、迟到隔离、模型选择都在主进程的
  * ConversationService 与 ConversationSession 里完成，这里不复制决策逻辑。
  */
-import type { HostStatus, TranscriptEntry, MemoryEntry } from '../../shared/ipc.ts';
+import type { HostStatus, TranscriptEntry, MemoryEntry, SkinLibraryEntry } from '../../shared/ipc.ts';
 import { budgetHint } from '../../core/safety/usage.ts';
 
 const api = window.xiaomu;
@@ -16,6 +16,8 @@ let sending = false;
 let settingsOpen = false;
 let lastProposalSignature = '';
 let memoryEntries: MemoryEntry[] = [];
+let skinEntries: SkinLibraryEntry[] = [];
+const skinPreviewCache = new Map<string, string | null>();
 
 const transcriptEl = $('transcript');
 const emptyEl = $('empty');
@@ -416,6 +418,7 @@ async function loadConfig(): Promise<void> {
   ($('stt-model') as HTMLInputElement).value = status?.settings.sttModel ?? '';
   ($('tts-model') as HTMLInputElement).value = status?.settings.ttsModel ?? '';
   ($('tts-voice') as HTMLInputElement).value = status?.settings.ttsVoice ?? '';
+  ($('persona-style') as HTMLSelectElement).value = status?.personaStyle ?? 'concise';
   $('settings-hint').textContent = view.encryptionAvailable
     ? '密钥保存在系统凭据存储（加密后落盘），不会写入设置文件或日志。'
     : '当前系统不支持加密存储，无法保存密钥；仍可使用模拟服务。';
@@ -428,6 +431,7 @@ $('settings-toggle').addEventListener('click', async () => {
   if (settingsOpen) {
     await loadConfig();
     await loadMemoryList();
+    await loadSkinList();
   }
 });
 
@@ -509,6 +513,100 @@ $('save-speech').addEventListener('click', async () => {
       ? '已保存语音配置；当前仍是模拟语音（未配置服务地址/密钥时不会外发音频）。'
       : '已保存语音配置，已切换到真实语音服务。',
   );
+});
+
+// ------------------------------------------------------------------ 外观与表达风格
+
+async function previewFor(skinId: string): Promise<string | null> {
+  if (skinPreviewCache.has(skinId)) return skinPreviewCache.get(skinId) ?? null;
+  const data = await api.skin.preview(skinId);
+  skinPreviewCache.set(skinId, data);
+  return data;
+}
+
+async function loadSkinList(): Promise<void> {
+  skinEntries = await api.skin.list();
+  const container = $('skin-list');
+  container.innerHTML = '';
+  const current = status?.snapshot.skinId;
+  for (const entry of skinEntries) {
+    const item = document.createElement('div');
+    item.className = 'skin-item';
+    const img = document.createElement('img');
+    img.alt = '';
+    void previewFor(entry.id).then((data) => {
+      if (data) img.src = data;
+      else img.style.display = 'none';
+    });
+    const info = document.createElement('div');
+    info.className = 'info';
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = `${entry.name}${entry.id === current ? '（使用中）' : ''}`;
+    const sub = document.createElement('div');
+    sub.className = 'sub';
+    sub.textContent = `${entry.builtin ? '内置' : '导入'} · ${entry.author}`;
+    info.append(name, sub);
+
+    const apply = document.createElement('button');
+    apply.textContent = entry.id === current ? '当前' : '应用';
+    apply.disabled = entry.id === current;
+    apply.addEventListener('click', async () => {
+      const next = await api.host.switchSkin(entry.id);
+      status = next;
+      render(next);
+      setNote(`已切换到外观：${entry.name}`);
+      await loadSkinList();
+    });
+    item.append(img, info, apply);
+
+    if (!entry.builtin) {
+      const remove = document.createElement('button');
+      remove.textContent = '删除';
+      remove.addEventListener('click', async () => {
+        if (!window.confirm(`删除导入的外观「${entry.name}」？`)) return;
+        const result = await api.skin.delete(entry.id);
+        if (!result.ok) {
+          setNote(`删除失败：${result.error ?? '未知原因'}`, true);
+          return;
+        }
+        skinPreviewCache.delete(entry.id);
+        setNote('已删除该外观。');
+        await loadSkinList();
+      });
+      item.append(remove);
+    }
+    container.append(item);
+  }
+}
+
+$('save-persona').addEventListener('click', async () => {
+  const style = ($('persona-style') as HTMLSelectElement).value === 'warm' ? 'warm' : 'concise';
+  const next = await api.settings.setPersonaStyle(style);
+  status = next;
+  render(next);
+  setNote(`已切换表达风格：${style === 'warm' ? '温暖' : '简洁'}（事实与权限规则不变）。`);
+});
+
+$('import-skin').addEventListener('click', async () => {
+  const result = await api.skin.importDialog();
+  if (!result.ok) {
+    setNote(`导入失败：${result.error ?? '未知原因'}（原外观保持不变）`, true);
+    return;
+  }
+  skinPreviewCache.clear();
+  setNote(`已导入外观：${result.skinId}。可以在列表里预览并应用。`);
+  await loadSkinList();
+});
+
+$('restore-skin').addEventListener('click', async () => {
+  const builtin = skinEntries.find((entry) => entry.builtin);
+  if (!builtin) return;
+  const next = await api.host.switchSkin(builtin.id);
+  status = next;
+  render(next);
+  setNote(`已恢复默认外观：${builtin.name}`);
+  await loadSkinList();
 });
 
 api.host.onStatus(render);

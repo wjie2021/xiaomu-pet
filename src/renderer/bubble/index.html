@@ -291,6 +291,51 @@
         border-color: var(--accent);
         color: var(--text);
       }
+      .skin-item {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 8px;
+        margin-top: 4px;
+        font-size: 12px;
+      }
+      .skin-item img {
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+        background: #101217;
+        border-radius: 6px;
+        flex: none;
+      }
+      .skin-item .info {
+        flex: 1;
+        overflow: hidden;
+      }
+      .skin-item .name {
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .skin-item .sub {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .skin-item button {
+        background: transparent;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        border-radius: 6px;
+        padding: 2px 8px;
+        cursor: pointer;
+        font-size: 11px;
+      }
+      .skin-item button:hover {
+        border-color: var(--accent);
+        color: var(--text);
+      }
       #settings label {
         font-size: 11px;
         color: var(--muted);
@@ -396,6 +441,20 @@
           <input id="tts-voice" placeholder="alloy" spellcheck="false" />
           <button class="action" id="save-speech">保存语音配置</button>
         </div>
+        <label for="persona-style">表达风格（只影响语气与动作强度，不改事实与权限）</label>
+        <div class="row">
+          <select id="persona-style">
+            <option value="concise">简洁</option>
+            <option value="warm">温暖</option>
+          </select>
+          <button class="action" id="save-persona">保存风格</button>
+        </div>
+        <div class="hint">外观：可导入包含 manifest.json 的本地外观包；内置外观不可删除；切换不影响记忆与音色。</div>
+        <div class="row">
+          <button class="action" id="import-skin">导入外观包</button>
+          <button class="action" id="restore-skin">恢复默认外观</button>
+        </div>
+        <div id="skin-list"></div>
         <div class="hint">长期记忆：只保存你确认过的内容（称呼/偏好/目标），不保存口令、支付或证件信息。</div>
         <div class="row">
           <label class="hint"><input type="checkbox" id="memory-enabled" /> 启用长期记忆</label>

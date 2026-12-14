@@ -10,6 +10,10 @@ export interface SkinRegistry {
   get(skinId: string): ValidatedSkin | undefined;
   setCurrent(skinId: string): boolean;
   list(): string[];
+  /** 动态加入导入的外观（宿主在运行时新增）。 */
+  add(skin: ValidatedSkin): boolean;
+  /** 移除用户外观；不允许移除最后一个外观。 */
+  remove(skinId: string): boolean;
 }
 
 export class InMemorySkinRegistry implements SkinRegistry {
@@ -50,6 +54,25 @@ export class InMemorySkinRegistry implements SkinRegistry {
   setCurrent(skinId: string): boolean {
     if (!this.skins.has(skinId)) return false;
     this.currentSkinId = skinId;
+    return true;
+  }
+
+  add(skin: ValidatedSkin): boolean {
+    const id = skin.manifest.id;
+    if (this.skins.has(id)) return false;
+    this.skins.set(id, skin);
+    return true;
+  }
+
+  remove(skinId: string): boolean {
+    if (this.skins.size <= 1) return false;
+    if (!this.skins.has(skinId)) return false;
+    this.skins.delete(skinId);
+    if (this.currentSkinId === skinId) {
+      const fallback = this.skins.keys().next().value;
+      if (!fallback) return false;
+      this.currentSkinId = fallback;
+    }
     return true;
   }
 

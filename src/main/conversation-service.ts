@@ -9,6 +9,7 @@ import { MockChatModel } from '../core/adapters/mock-model.ts';
 import { OpenAiCompatibleModel } from '../core/adapters/openai-compatible.ts';
 import type { ChatModel } from '../core/adapters/types.ts';
 import { ConversationSession, CURRENT_VIEW_PATTERN, type SessionEvent } from '../core/conversation/session.ts';
+import { composeSystemPrompt } from '../core/conversation/prompt.ts';
 import type { PetEvent, XmCommand } from '../shared/protocol.ts';
 import { PROTOCOL_VERSION } from '../shared/protocol.ts';
 import type {
@@ -501,6 +502,7 @@ export class ConversationService {
       model: this.model,
       onEvent: (event) => this.handleEvent(event),
       config: { firstChunkTimeoutMs: this.firstChunkTimeoutMs },
+      getSystemPrompt: () => composeSystemPrompt(this.store.get().personaStyle),
     });
     this.currentTurnId = null;
     this.streamingEntryId = null;
@@ -586,6 +588,10 @@ export class ConversationService {
         this.bubbleSequence += 1;
         this.apply('showBubble', { text: event.text, sequence: this.bubbleSequence, final: true });
         this.apply('playAction', { name: 'nod', priority: 'normal' });
+        if (this.store.get().personaStyle === 'warm') {
+          // 温暖风格动作更丰富：完成时多一个说话动作（CHAR-01 动作强度）。
+          this.apply('playAction', { name: 'speak', priority: 'low' });
+        }
         this.finalizeStreamingEntry(event.text, event.turnId, event.modelId);
         this.pet.endTurn();
         this.currentTurnId = null;

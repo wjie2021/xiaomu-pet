@@ -11,6 +11,7 @@ import {
   Tray,
   app,
   desktopCapturer,
+  dialog,
   globalShortcut,
   ipcMain,
   nativeImage,
@@ -20,6 +21,7 @@ import {
   type MenuItemConstructorOptions,
 } from 'electron';
 import path from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
   IPC,
   type CapturePreview,
@@ -41,10 +43,11 @@ import {
   type Rect,
 } from '../core/host/position.ts';
 import { windowSize } from '../core/host/settings.ts';
-import type { ValidatedSkin } from '../shared/skin.ts';
+import type { ValidatedSkin, SkinLibraryEntry } from '../shared/skin.ts';
 import { PetService } from './pet-service.ts';
 import { SettingsStore } from './settings-store.ts';
 import { loadSkins } from './skin-loader.ts';
+import { importSkinDir, deleteUserSkin } from './skin-importer.ts';
 import { ConversationService } from './conversation-service.ts';
 import { CredentialStore } from './credentials.ts';
 import { createFileLogger, type FileLogSink } from './logger.ts';
@@ -59,7 +62,8 @@ import { createEmptyVoiceStatus, type VoiceStatus } from '../shared/voice.ts';
 import type { Logger } from '../core/safety/log.ts';
 import { createEmptyChatStatus, type ChatStatus, type ModelConfigInput, type ModelConfigView } from '../shared/chat.ts';
 import type { DailyUsage } from '../shared/usage.ts';
-import { distDir, iconPath, rendererFile, skinFileUrl } from './paths.ts';
+import { distDir, iconPath, rendererFile, skinFileUrl, skinsDir, userSkinsDir } from './paths.ts';
+import { isPersonaStyle, type PersonaStyle } from '../shared/persona.ts';
 
 export interface PetAppOptions {
   smoke: boolean;
@@ -81,7 +85,7 @@ export class PetApp {
   readonly smoke: boolean;
   private readonly store: SettingsStore;
   private readonly service: PetService;
-  private readonly skins: ValidatedSkin[];
+  private skins: ValidatedSkin[];
   private readonly skinErrors: string[];
   private readonly credentials: CredentialStore;
   private readonly logger: Logger;
@@ -116,7 +120,7 @@ export class PetApp {
 
   constructor(options: PetAppOptions) {
     this.smoke = options.smoke;
-    const result = loadSkins();
+    const result = loadSkins([skinsDir, userSkinsDir]);
     this.skinErrors = result.errors.map((error) => `${error.skinId}: ${error.code} ${error.detail}`);
     if (result.skins.length === 0) {
       throw new Error(`没有可用的外观包：${this.skinErrors.join('; ') || 'skins/ 为空'}`);
@@ -173,6 +177,7 @@ export class PetApp {
       logger: this.logger,
       muted: () => this.store.get().muted,
       paused: () => this.store.get().paused,
+      maxSentences: () => (this.store.get().personaStyle === 'warm' ? 5 : 3),
       onStatusChanged: () => {
         if (this.readyForBroadcast) this.broadcast();
       },
@@ -286,12 +291,13 @@ export class PetApp {
       capabilities: this.service.capabilities(),
       skins: this.service.skins().map((skin) => skin.manifest.id),
       displays: this.displayInfos(),
-      frameUrl: frame ? skinFileUrl(snapshot.skinId, frame.file) : null,
+      frameUrl: frame ? skinFileUrl(this.service.currentSkin().rootDir, frame.file) : null,
       shortcutOk: this.shortcutOk,
       recovered: this.recovered,
       chat: this.chatStatus(),
       voice: this.voiceStatus(),
       memory: this.memoryStatus(),
+      personaStyle: this.store.get().personaStyle,
     };
   }
 
@@ -366,6 +372,90 @@ export class PetApp {
     const state = this.memoryRepository.load();
     const entries = Array.isArray(state?.entries) ? state!.entries : [];
     return { entries: entries.length, contents: entries.map((entry) => entry.content) };
+  }
+
+  // -------------------------------------------------------------------- 外观与人格
+
+  skinLibrary(): SkinLibraryEntry[] {
+    const builtinRoot = path.resolve(skinsDir);
+    return this.skins.map((skin) => ({
+      id: skin.manifest.id,
+      name: skin.manifest.name,
+      author: skin.manifest.author,
+      license: skin.manifest.license,
+      builtin: path.resolve(skin.rootDir).startsWith(`${builtinRoot}${path.sep}`),
+    }));
+  }
+
+  /** 预览图按需读取，返回 data URL（只在面板里显示，不落盘）。 */
+  skinPreview(skinId: string): string | null {
+    const skin = this.skins.find((item) => item.manifest.id === skinId);
+    if (!skin) return null;
+    const file = path.join(skin.rootDir, skin.manifest.preview);
+    if (!existsSync(file)) return null;
+    const mime = file.toLowerCase().endsWith('.webp') ? 'image/webp' : 'image/png';
+    return `data:${mime};base64,${readFileSync(file).toString('base64')}`;
+  }
+
+  importSkinFromPath(sourceDir: string): { ok: boolean; skinId?: string; error?: string } {
+    const existing = new Set(this.skins.map((skin) => skin.manifest.id));
+    const result = importSkinDir(sourceDir, userSkinsDir, existing);
+    if (!result.ok) {
+      this.logger.warn('skin.import_failed', { code: result.code });
+      return { ok: false, error: `${result.code}：${result.detail}` };
+    }
+    this.skins = [...this.skins, result.skin];
+    const added = this.service.addSkin(result.skin);
+    if (!added) {
+      this.skins = this.skins.filter((skin) => skin.manifest.id !== result.skin.manifest.id);
+      return { ok: false, error: '外观 ID 冲突' };
+    }
+    this.logger.info('skin.imported', { skinId: result.skin.manifest.id });
+    this.broadcast();
+    return { ok: true, skinId: result.skin.manifest.id };
+  }
+
+  async importSkinDialog(): Promise<{ ok: boolean; skinId?: string; error?: string }> {
+    const picked = await dialog.showOpenDialog({
+      title: '选择外观包目录（包含 manifest.json）',
+      properties: ['openDirectory'],
+    });
+    const dir = picked.filePaths[0];
+    if (picked.canceled || !dir) return { ok: false, error: '已取消导入' };
+    return this.importSkinFromPath(dir);
+  }
+
+  deleteSkin(skinId: string): { ok: boolean; error?: string } {
+    const skin = this.skins.find((item) => item.manifest.id === skinId);
+    if (!skin) return { ok: false, error: '外观不存在' };
+    const userRoot = path.resolve(userSkinsDir);
+    if (!path.resolve(skin.rootDir).startsWith(`${userRoot}${path.sep}`)) {
+      return { ok: false, error: '内置外观不可删除' };
+    }
+    if (this.service.currentSkin().manifest.id === skinId) {
+      const fallback = this.skins.find(
+        (item) => path.resolve(item.rootDir).startsWith(`${path.resolve(skinsDir)}${path.sep}`),
+      );
+      if (fallback) this.switchSkin(fallback.manifest.id);
+    }
+    const result = deleteUserSkin(userSkinsDir, skinId);
+    if (!result.ok) return { ok: false, error: result.error };
+    this.service.removeSkin(skinId);
+    this.skins = this.skins.filter((item) => item.manifest.id !== skinId);
+    if (this.store.get().skinId === skinId) {
+      this.store.patch({ skinId: this.service.currentSkin().manifest.id });
+    }
+    this.logger.info('skin.deleted', { skinId });
+    this.broadcast();
+    return { ok: true };
+  }
+
+  setPersonaStyle(style: PersonaStyle): HostStatus {
+    const next = isPersonaStyle(style) ? style : 'concise';
+    this.store.patch({ personaStyle: next });
+    this.logger.info('persona.style_changed', { style: next });
+    this.broadcast();
+    return this.status();
   }
 
   setMemoryEnabledGlobal(enabled: boolean): HostStatus {    this.conversation?.setMemoryEnabled(enabled);
@@ -1252,6 +1342,11 @@ export class PetApp {
     ipcMain.handle(IPC.memoryClear, () => this.clearMemories());
     ipcMain.handle(IPC.memorySetActive, (_event, id: string, active: boolean) => this.setMemoryActive(String(id), active === true));
     ipcMain.handle(IPC.memorySetEnabled, (_event, enabled: boolean) => this.setMemoryEnabledGlobal(enabled === true));
+    ipcMain.handle(IPC.skinList, () => this.skinLibrary());
+    ipcMain.handle(IPC.skinPreview, (_event, skinId: string) => this.skinPreview(String(skinId)));
+    ipcMain.handle(IPC.skinImport, () => this.importSkinDialog());
+    ipcMain.handle(IPC.skinDelete, (_event, skinId: string) => this.deleteSkin(String(skinId)));
+    ipcMain.handle(IPC.hostSetPersonaStyle, (_event, style: PersonaStyle) => this.setPersonaStyle(style));
     ipcMain.handle(IPC.chatClearImage, () => {
       this.conversation?.clearPendingImage('user');
       this.broadcast();

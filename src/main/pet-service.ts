@@ -73,6 +73,16 @@ export class PetService {
   skins(): ValidatedSkin[] {
     return this.registry.list().map((id) => this.registry.get(id)!);
   }
+
+  /** 运行时加入导入的外观（SKIN-01）。 */
+  addSkin(skin: ValidatedSkin): boolean {
+    return this.registry.add(skin);
+  }
+
+  /** 删除用户外观；当前外观被删时自动切到下一个。 */
+  removeSkin(skinId: string): boolean {
+    return this.registry.remove(skinId);
+  }
 }
 
 export type { XmCommand };

@@ -28,6 +28,8 @@ export interface VoiceServiceOptions {
   /** 单句播放的最长等待：渲染进程没回报时强制推进，避免卡死。 */
   sentenceWaitMs?: number;
   transcribeTimeoutMs?: number;
+  /** 分句播报的最大句数（CHAR-01 按表达风格调整长度）。 */
+  maxSentences?: () => number;
 }
 
 export type VoiceCancelReason = 'user' | 'pause' | 'mute' | 'new-turn' | 'shutdown' | 'lock';
@@ -55,6 +57,7 @@ export class VoiceService {
   private readonly onStatusChanged: () => void;
   private readonly sentenceWaitMs: number;
   private readonly transcribeTimeoutMs: number;
+  private readonly maxSentences: () => number;
 
   private queue: string[] = [];
   private current: CurrentSentence | null = null;
@@ -79,6 +82,7 @@ export class VoiceService {
     this.onStatusChanged = options.onStatusChanged ?? (() => undefined);
     this.sentenceWaitMs = options.sentenceWaitMs ?? 4_000;
     this.transcribeTimeoutMs = options.transcribeTimeoutMs ?? 10_000;
+    this.maxSentences = options.maxSentences ?? (() => 6);
   }
 
   // ------------------------------------------------------------------ 转写
@@ -125,7 +129,7 @@ export class VoiceService {
   /** 一轮回答完成后调用：分句播报；静音/暂停时只留字幕。 */
   speakReply(text: string): void {
     if (this.muted() || this.paused()) return;
-    const sentences = splitSentences(text);
+    const sentences = splitSentences(text, Math.max(1, this.maxSentences()));
     if (sentences.length === 0) return;
     this.cancelSpeaking('new-turn');
     this.queue = sentences;

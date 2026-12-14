@@ -8,6 +8,7 @@
  * - 不确定就说不确定，不编造依据（§4.1）。
  */
 import type { ChatImage, ChatMessage } from '../adapters/types.ts';
+import type { PersonaStyle } from '../../shared/persona.ts';
 
 export const SYSTEM_PROMPT = [
   '你是「小沐」，一个桌面伙伴，用简短、口语化的中文回应。',
@@ -21,13 +22,31 @@ export const SYSTEM_PROMPT = [
   '7. 不输出密钥、密码等敏感信息；用户提到时提醒其不要粘贴。',
 ].join('\n');
 
+/** 两种表达风格：只改语气与长度/动作强度，事实与权限规则完全一致（CHAR-01）。 */
+const STYLE_ADDENDUM: Record<PersonaStyle, string> = {
+  concise: '表达风格：简洁。默认最多 3 句，先给结论，少寒暄，动作只用「点头/思考」。',
+  warm: '表达风格：温暖。可以多一句关心或多一个选择，最多 4 句；仍然先给结论，动作可以更丰富（思考/点头/说话）。',
+};
+
+/** 组合系统提示：基础规则 + 风格附加说明。 */
+export function composeSystemPrompt(style: PersonaStyle = 'concise'): string {
+  return `${SYSTEM_PROMPT}\n${STYLE_ADDENDUM[style] ?? STYLE_ADDENDUM.concise}`;
+}
+
 /** 把系统提示、历史上下文、本轮问题拼成模型消息。 */
 export function buildMessages(
   context: ChatMessage[],
   userText: string,
-  options: { omittedTurns?: number; systemPrompt?: string; image?: ChatImage; extraSystem?: ChatMessage[] } = {},
+  options: {
+    omittedTurns?: number;
+    systemPrompt?: string;
+    image?: ChatImage;
+    extraSystem?: ChatMessage[];
+    style?: PersonaStyle;
+  } = {},
 ): ChatMessage[] {
-  const messages: ChatMessage[] = [{ role: 'system', content: options.systemPrompt ?? SYSTEM_PROMPT }];
+  const systemPrompt = options.systemPrompt ?? composeSystemPrompt(options.style ?? 'concise');
+  const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt }];
   if (options.omittedTurns && options.omittedTurns > 0) {
     messages.push({ role: 'system', content: `（已省略更早的 ${options.omittedTurns} 轮对话）` });
   }

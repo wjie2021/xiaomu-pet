@@ -1,0 +1,66 @@
+{
+  "skinVersion": 1,
+  "id": "xiaomu-example",
+  "name": "示例外观 · 可改色",
+  "author": "小沐项目内部",
+  "license": "程序生成的测试素材，仅用于内部测试，不可对外分发",
+  "preview": "preview.png",
+  "frameSize": {
+    "width": 192,
+    "height": 192
+  },
+  "anchor": {
+    "x": 96,
+    "y": 176
+  },
+  "fps": 8,
+  "actions": {
+    "idle": {
+      "frames": [
+        "frames/idle-1.png",
+        "frames/idle-2.png"
+      ],
+      "loop": "loop"
+    },
+    "listen": {
+      "frames": [
+        "frames/listen-1.png",
+        "frames/listen-2.png"
+      ],
+      "loop": "once"
+    },
+    "think": {
+      "frames": [
+        "frames/think-1.png",
+        "frames/think-2.png"
+      ],
+      "loop": "once"
+    },
+    "speak": {
+      "frames": [
+        "frames/speak-1.png",
+        "frames/speak-2.png",
+        "frames/speak-3.png"
+      ],
+      "loop": "once"
+    },
+    "nod": {
+      "frames": [
+        "frames/nod-1.png",
+        "frames/nod-2.png"
+      ],
+      "loop": "once"
+    },
+    "error": {
+      "frames": [
+        "frames/error-1.png"
+      ],
+      "loop": "hold"
+    }
+  },
+  "sounds": {
+    "tap": {
+      "file": "sounds/tap.wav"
+    }
+  }
+}

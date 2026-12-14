@@ -90,6 +90,8 @@ export interface ConversationSessionOptions {
   now?: () => number;
   scheduler?: Scheduler;
   newId?: () => string;
+  /** 每次构造请求时取系统提示（支持运行中切换表达风格）。 */
+  getSystemPrompt?: () => string;
 }
 
 interface ActiveTurn {
@@ -116,6 +118,7 @@ export class ConversationSession {
   private readonly now: () => number;
   private readonly scheduler: Scheduler;
   private readonly newId: () => string;
+  private readonly getSystemPrompt: (() => string) | null;
 
   private context: ChatMessage[] = [];
   private omittedTurns = 0;
@@ -138,6 +141,7 @@ export class ConversationSession {
     this.now = options.now ?? (() => Date.now());
     this.scheduler = options.scheduler ?? realScheduler;
     this.newId = options.newId ?? (() => globalThis.crypto.randomUUID());
+    this.getSystemPrompt = options.getSystemPrompt ?? null;
     this.config = {
       ...DEFAULT_CONVERSATION_CONFIG,
       ...options.config,
@@ -310,7 +314,7 @@ export class ConversationSession {
     }
     return buildMessages(this.context, userText, {
       omittedTurns: this.omittedTurns,
-      systemPrompt: this.config.systemPrompt,
+      systemPrompt: this.getSystemPrompt ? this.getSystemPrompt() : this.config.systemPrompt,
       ...(image ? { image } : {}),
       ...(extraSystem.length > 0 ? { extraSystem } : {}),
     });
