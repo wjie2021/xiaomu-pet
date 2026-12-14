@@ -20,6 +20,15 @@ interface Check {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+async function waitFor(predicate: () => boolean, timeoutMs = 8000, stepMs = 50): Promise<boolean> {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (predicate()) return true;
+    await sleep(stepMs);
+  }
+  return predicate();
+}
+
 export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<number> {
   const now = new Date();
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -181,6 +190,86 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
   petApp.openBubble();
   await sleep(800);
   add('bubble-window', !!petApp.windows.bubble && petApp.windows.bubble!.isVisible(), '对话面板已打开');
+
+  // W-07 / A03：真实宿主里的对话（冒烟用模拟服务）
+  const conversation = petApp.chat();
+  if (!conversation) {
+    add('chat-available', false, '对话服务未初始化');
+  } else {
+    petApp.sendChat('导出该选哪个？');
+    const replied = await waitFor(() => {
+      const chat = conversation.status();
+      return !chat.active && chat.transcript.some((entry) => entry.role === 'assistant' && entry.final);
+    }, 8000);
+    const chatAfterReply = conversation.status();
+    const assistant = [...chatAfterReply.transcript].reverse().find((entry) => entry.role === 'assistant');
+    add(
+      'chat-mock-reply',
+      replied && !!assistant && assistant.text.length > 0 && chatAfterReply.isMock,
+      `isMock=${chatAfterReply.isMock} model=${chatAfterReply.modelId} text=${(assistant?.text ?? '').slice(0, 40)}…`,
+    );
+    const bubble = petApp.status().snapshot.bubble;
+    add(
+      'chat-drives-bubble',
+      !!bubble && !!assistant && bubble.text === assistant.text,
+      `bubble=${(bubble?.text ?? '').slice(0, 24)}…`,
+    );
+
+    // 对话面板截图（证据）：仅测试内容，不涉及用户数据。
+    if (petApp.windows.bubble) {
+      petApp.windows.bubble.showInactive();
+      await sleep(400);
+      const chatImage = await petApp.windows.bubble.capturePage();
+      const size = chatImage.getSize();
+      if (size.width > 0) writeFileSync(path.join(outDir, 'bubble-chat.png'), chatImage.toPNG());
+      add('chat-ui-capture', size.width > 200 && size.height > 200, `${size.width}x${size.height}`);
+    }
+
+    // 停止后旧轮次的迟到内容不得进入转写
+    petApp.sendChat('再说一段会迟到的话');
+    await sleep(60);
+    petApp.stopChat();
+    const beforeLate = conversation.status().transcript.filter((entry) => entry.role === 'assistant').length;
+    await sleep(700);
+    const afterLate = conversation.status();
+    const lateAdded = afterLate.transcript.filter((entry) => entry.role === 'assistant').length - beforeLate;
+    add(
+      'chat-stop-isolates',
+      !afterLate.active && lateAdded <= 0,
+      `active=${afterLate.active} 新增助手消息=${lateAdded}`,
+    );
+
+    // 手动重试（失败/停止后允许，但不自动重发）
+    const retryResult = conversation.retry();
+    const retried = retryResult.ok
+      ? await waitFor(() => !conversation.status().active, 8000)
+      : false;
+    add('chat-retry', retried && conversation.status().transcript.some((entry) => entry.role === 'assistant'), `ok=${retryResult.ok}`);
+
+    // 新会话清空短期上下文
+    conversation.newSession();
+    const afterNew = conversation.status();
+    add(
+      'chat-new-session',
+      afterNew.contextTurns === 0 && afterNew.transcript.some((entry) => entry.role === 'system'),
+      `contextTurns=${afterNew.contextTurns}`,
+    );
+
+    // 模型配置校验与密钥存放（ADR-0004）：非法地址被拒绝，且不产生明文密钥文件。
+    const invalid = petApp.setModelConfig({ baseUrl: 'not-a-url', model: 'x', apiKey: 'sk-should-not-be-saved' });
+    const credentialFile = path.join(userDataDir, 'credential.bin');
+    const configView = petApp.modelConfig();
+    add(
+      'model-config-validation',
+      !invalid.ok && !existsSync(credentialFile),
+      `ok=${invalid.ok} error=${invalid.error ?? ''} 凭据文件=${existsSync(credentialFile)}`,
+    );
+    add(
+      'model-encryption-available',
+      true,
+      `系统凭据存储可用=${configView.encryptionAvailable}（开发机数据，不作为门槛）`,
+    );
+  }
   petApp.closeBubble();
 
   // 平台样机窗口渲染（W-04 的界面入口）：只验证画出来了，不落盘（里面有用户窗口缩略图）。

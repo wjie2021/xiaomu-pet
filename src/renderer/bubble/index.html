@@ -16,6 +16,8 @@
         --text: #eceef5;
         --muted: #9aa1b2;
         --accent: #f2a65a;
+        --error: #e57373;
+        --ok: #7fd1a8;
       }
       * {
         box-sizing: border-box;
@@ -39,26 +41,36 @@
       header .title {
         font-weight: 600;
       }
-      header .chip {
+      .chip {
         font-size: 11px;
         color: var(--muted);
         border: 1px solid var(--line);
         border-radius: 999px;
         padding: 1px 8px;
+        white-space: nowrap;
       }
-      header .chip.on {
+      .chip.on {
         color: var(--accent);
         border-color: var(--accent);
       }
-      header button {
+      .chip.warn {
+        color: var(--error);
+        border-color: var(--error);
+      }
+      .spacer {
         margin-left: auto;
+      }
+      header button {
         background: transparent;
         color: var(--muted);
         border: 1px solid var(--line);
         border-radius: 6px;
-        width: 26px;
+        min-width: 26px;
         height: 26px;
         cursor: pointer;
+      }
+      header button:hover {
+        border-color: var(--accent);
       }
       main {
         flex: 1;
@@ -68,28 +80,62 @@
         flex-direction: column;
         gap: 10px;
       }
-      .bubble {
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 10px 12px;
-        white-space: pre-wrap;
-      }
-      .bubble .who {
-        color: var(--muted);
-        font-size: 11px;
-        margin-bottom: 4px;
-      }
       .empty {
         color: var(--muted);
         text-align: center;
-        padding: 18px 0;
+        padding: 24px 12px;
+        line-height: 1.8;
       }
-      .note {
+      .msg {
+        display: flex;
+        flex-direction: column;
+        max-width: 88%;
+        gap: 4px;
+      }
+      .msg.user {
+        align-self: flex-end;
+        align-items: flex-end;
+      }
+      .msg.assistant,
+      .msg.error,
+      .msg.system {
+        align-self: flex-start;
+      }
+      .msg .body {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 9px 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .msg.user .body {
+        background: #3a3226;
+        border-color: #4b3f2c;
+      }
+      .msg.error .body {
+        border-color: var(--error);
+        color: #ffd9d9;
+      }
+      .msg.system .body {
+        background: transparent;
+        border: none;
         color: var(--muted);
         font-size: 12px;
-        border-left: 2px solid var(--line);
-        padding-left: 8px;
+        padding: 2px 4px;
+        text-align: center;
+      }
+      .msg .meta {
+        color: var(--muted);
+        font-size: 11px;
+        padding: 0 4px;
+      }
+      .msg.error .meta {
+        color: var(--error);
+      }
+      .cursor::after {
+        content: '▍';
+        color: var(--accent);
       }
       footer {
         border-top: 1px solid var(--line);
@@ -101,14 +147,31 @@
       .row {
         display: flex;
         gap: 6px;
+        align-items: center;
         flex-wrap: wrap;
+      }
+      textarea {
+        flex: 1;
+        resize: none;
+        min-height: 42px;
+        max-height: 120px;
+        background: var(--panel);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 11px;
+        font: inherit;
+      }
+      textarea:focus {
+        outline: none;
+        border-color: var(--accent);
       }
       button.action {
         background: var(--panel);
         color: var(--text);
         border: 1px solid var(--line);
         border-radius: 8px;
-        padding: 6px 10px;
+        padding: 7px 11px;
         cursor: pointer;
         font-size: 12px;
       }
@@ -121,53 +184,99 @@
         color: #24160a;
         font-weight: 600;
       }
-      input[type='text'] {
-        flex: 1;
-        background: var(--panel);
-        color: var(--muted);
-        border: 1px dashed var(--line);
-        border-radius: 8px;
-        padding: 8px 10px;
+      button.action.danger {
+        border-color: var(--error);
+        color: var(--error);
       }
-      .meta {
+      button.action:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .meta-line {
         color: var(--muted);
         font-size: 11px;
+      }
+      .meta-line.error {
+        color: var(--error);
+      }
+      #settings {
+        border-top: 1px dashed var(--line);
+        padding-top: 8px;
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+      }
+      #settings.open {
+        display: flex;
+      }
+      #settings label {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      #settings input {
+        background: var(--panel);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 9px;
+        font: inherit;
+      }
+      .hint {
+        font-size: 11px;
+        color: var(--muted);
       }
     </style>
   </head>
   <body>
     <header>
       <span class="title">小沐</span>
+      <span class="chip" id="chip-model">模型</span>
       <span class="chip" id="chip-paused">暂停</span>
       <span class="chip" id="chip-muted">静音</span>
-      <span class="chip" id="chip-top">置顶</span>
+      <span class="spacer"></span>
+      <button id="settings-toggle" title="模型设置">⚙</button>
       <button id="close" title="关闭面板（不结束会话）">×</button>
     </header>
+
     <main>
-      <div class="note">
-        本面板当前是 <strong>状态面板</strong>：用于验证桌宠、外观切换与暂停/静音闸门。对话编排与模型接入在 W-07 完成，
-        输入框暂不启用，避免出现「看起来能聊但其实是假回答」。
+      <div class="empty" id="empty">
+        小沐会先给结论，再按需解释。<br />
+        V0.1 只发送文字问题，不会截图、不会录音。
       </div>
-      <div id="messages"></div>
-      <div class="empty" id="empty">点击下方「试演 A02」看看宠物怎么演。</div>
+      <div id="transcript"></div>
     </main>
+
     <footer>
       <div class="row">
-        <input type="text" id="input" placeholder="对话将在 W-07 接入（当前不可发送）" disabled />
-        <button class="action primary" id="demo">试演 A02</button>
+        <textarea id="input" rows="1" placeholder="问点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <button class="action primary" id="send">发送</button>
+        <button class="action" id="stop" hidden>停止</button>
       </div>
       <div class="row">
+        <button class="action" id="retry" hidden>重试</button>
+        <button class="action" id="new-session">新会话</button>
         <button class="action" id="toggle-muted">静音</button>
         <button class="action" id="toggle-paused">暂停</button>
-        <button class="action" id="toggle-top">置顶</button>
-        <button class="action" id="scale-down">缩小</button>
-        <button class="action" id="scale-up">放大</button>
-        <button class="action" id="switch-skin">换外观</button>
-        <button class="action" id="recover">找回主屏</button>
-        <button class="action" id="open-lab">平台样机</button>
+        <span class="meta-line" id="usage"></span>
       </div>
-      <div class="meta" id="meta"></div>
+      <div id="note" class="meta-line"></div>
+
+      <div id="settings">
+        <div class="hint" id="settings-hint"></div>
+        <label for="base-url">服务地址（OpenAI 兼容，例如 https://api.example.com/v1）</label>
+        <input id="base-url" placeholder="https://…/v1" spellcheck="false" />
+        <label for="model-name">模型 ID</label>
+        <input id="model-name" placeholder="例如 deepseek-chat" spellcheck="false" />
+        <label for="api-key">API 密钥（只保存到系统凭据存储，不写入设置文件）</label>
+        <input id="api-key" type="password" placeholder="留空表示不修改已保存的密钥" spellcheck="false" />
+        <div class="row">
+          <button class="action primary" id="save-model">保存并测试连接</button>
+          <button class="action danger" id="clear-model">清除密钥</button>
+          <span class="meta-line" id="model-line"></span>
+        </div>
+      </div>
     </footer>
+
     <script src="./bubble.js"></script>
   </body>
 </html>

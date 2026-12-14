@@ -1,0 +1,78 @@
+/**
+ * 对话相关的跨进程 DTO（气泡 UI 与宿主共享）。
+ * 只放类型：正文只在内存与 IPC 中流转，不落盘、不进日志（治理 P3）。
+ */
+export type TranscriptRole = 'user' | 'assistant' | 'error' | 'system';
+
+export interface TranscriptEntry {
+  id: string;
+  role: TranscriptRole;
+  text: string;
+  turnId: string;
+  final: boolean;
+  modelId?: string;
+  errorCode?: string;
+  retryable?: boolean;
+  at: number;
+}
+
+export interface UsageSummary {
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+}
+
+export interface ChatStatus {
+  modelId: string;
+  /** true 表示当前是本地模拟服务，回答不是真实模型输出（R-07）。 */
+  isMock: boolean;
+  /** 模拟服务的原因/提示（例如「未配置密钥」），可直接展示给用户。 */
+  modelNote: string | null;
+  baseUrl: string | null;
+  modelName: string | null;
+  hasApiKey: boolean;
+  active: boolean;
+  paused: boolean;
+  turnId: string | null;
+  lastError: { code: string; message: string; retryable: boolean } | null;
+  usage: UsageSummary;
+  contextTurns: number;
+  lastUserText: string | null;
+  canRetry: boolean;
+  transcript: TranscriptEntry[];
+}
+
+export interface ModelConfigInput {
+  baseUrl: string;
+  model: string;
+  /** 空字符串表示「不修改已保存的密钥」。 */
+  apiKey: string;
+}
+
+export interface ModelConfigView {
+  baseUrl: string | null;
+  model: string | null;
+  hasApiKey: boolean;
+  encryptionAvailable: boolean;
+}
+
+/** 对话服务尚未装配完成时的占位状态（宿主启动早期会用到）。 */
+export function createEmptyChatStatus(): ChatStatus {
+  return {
+    modelId: 'uninitialized',
+    isMock: true,
+    modelNote: null,
+    baseUrl: null,
+    modelName: null,
+    hasApiKey: false,
+    active: false,
+    paused: false,
+    turnId: null,
+    lastError: null,
+    usage: {},
+    contextTurns: 0,
+    lastUserText: null,
+    canRetry: false,
+    transcript: [],
+  };
+}

@@ -43,6 +43,9 @@ import type { ValidatedSkin } from '../shared/skin.ts';
 import { PetService } from './pet-service.ts';
 import { SettingsStore } from './settings-store.ts';
 import { loadSkins } from './skin-loader.ts';
+import { ConversationService } from './conversation-service.ts';
+import { CredentialStore } from './credentials.ts';
+import { createEmptyChatStatus, type ChatStatus, type ModelConfigInput, type ModelConfigView } from '../shared/chat.ts';
 import { distDir, iconPath, rendererFile, skinFileUrl } from './paths.ts';
 
 export interface PetAppOptions {
@@ -67,6 +70,9 @@ export class PetApp {
   private readonly service: PetService;
   private readonly skins: ValidatedSkin[];
   private readonly skinErrors: string[];
+  private readonly credentials: CredentialStore;
+  private conversation: ConversationService | null = null;
+  private readyForBroadcast = false;
 
   private petWin: BrowserWindow | null = null;
   private bubbleWin: BrowserWindow | null = null;
@@ -95,6 +101,7 @@ export class PetApp {
     this.skins = result.skins;
 
     this.store = new SettingsStore(app.getPath('userData'));
+    this.credentials = new CredentialStore(app.getPath('userData'));
     const saved = this.store.get();
     const currentSkinId =
       saved.skinId && this.skins.some((skin) => skin.manifest.id === saved.skinId)
@@ -103,6 +110,22 @@ export class PetApp {
     this.service = new PetService({ skins: this.skins, currentSkinId });
     if (saved.muted) this.service.setMuted(true);
     if (saved.paused) this.service.setPaused(true);
+
+    this.conversation = new ConversationService({
+      pet: this.service,
+      store: this.store,
+      credentials: this.credentials,
+      forceMock: this.smoke,
+      mockChunkDelayMs: this.smoke ? 8 : 25,
+      onStatusChanged: () => {
+        if (this.readyForBroadcast) this.broadcast();
+      },
+      onPetEvent: (events) => {
+        this.eventLog.push(...events);
+        if (this.eventLog.length > 500) this.eventLog.splice(0, this.eventLog.length - 500);
+      },
+    });
+    this.readyForBroadcast = true;
 
     this.registerIpc();
   }
@@ -127,6 +150,8 @@ export class PetApp {
 
   async shutdown(): Promise<void> {
     this.quitting = true;
+    this.conversation?.dispose();
+    this.conversation = null;
     if (this.ticker) clearInterval(this.ticker);
     this.ticker = null;
     globalShortcut.unregisterAll();
@@ -172,7 +197,16 @@ export class PetApp {
       frameUrl: frame ? skinFileUrl(snapshot.skinId, frame.file) : null,
       shortcutOk: this.shortcutOk,
       recovered: this.recovered,
+      chat: this.chatStatus(),
     };
+  }
+
+  private chatStatus(): ChatStatus {
+    return this.conversation ? this.conversation.status() : createEmptyChatStatus();
+  }
+
+  chat(): ConversationService | null {
+    return this.conversation;
   }
 
   broadcast(status: HostStatus = this.status()): void {
@@ -435,6 +469,8 @@ export class PetApp {
   setPaused(paused: boolean): HostStatus {
     const events = this.service.setPaused(paused);
     this.eventLog.push(...events);
+    if (paused) this.conversation?.pause();
+    else this.conversation?.resume();
     this.store.patch({ paused });
     if (paused) this.closeBubble();
     this.broadcast();
@@ -482,6 +518,34 @@ export class PetApp {
     this.store.patch({ skinId });
     this.setScale(this.store.get().scale); // 触发尺寸、广播与托盘刷新
     return this.status();
+  }
+
+  modelConfig(): ModelConfigView {
+    return (
+      this.conversation?.getModelConfig() ?? {
+        baseUrl: null,
+        model: null,
+        hasApiKey: false,
+        encryptionAvailable: false,
+      }
+    );
+  }
+
+  setModelConfig(input: ModelConfigInput): { ok: boolean; error?: string } {
+    return this.conversation?.setModelConfig(input) ?? { ok: false, error: '对话服务未就绪' };
+  }
+
+  clearModelConfig(): { ok: boolean } {
+    return this.conversation?.clearModelConfig() ?? { ok: false };
+  }
+
+  /** 冒烟用：直接驱动一轮对话，绕过渲染进程输入框。 */
+  sendChat(text: string): { ok: boolean; reason?: string } {
+    return this.conversation?.send(text) ?? { ok: false, reason: 'unavailable' };
+  }
+
+  stopChat(): void {
+    this.conversation?.stop();
   }
 
   async recover(): Promise<HostStatus> {
@@ -730,6 +794,13 @@ export class PetApp {
     ipcMain.handle(IPC.hostOpenLab, () => this.openLab());
     ipcMain.handle(IPC.hostQuit, () => void this.quit());
     ipcMain.handle(IPC.displayList, () => this.displayInfos());
+    ipcMain.handle(IPC.chatSend, (_event, text: string) => this.conversation?.send(String(text)) ?? { ok: false, reason: 'unavailable' });
+    ipcMain.handle(IPC.chatStop, () => this.conversation?.stop());
+    ipcMain.handle(IPC.chatRetry, () => this.conversation?.retry() ?? { ok: false, reason: 'unavailable' });
+    ipcMain.handle(IPC.chatNew, () => this.conversation?.newSession());
+    ipcMain.handle(IPC.modelGetConfig, () => this.modelConfig());
+    ipcMain.handle(IPC.modelSetConfig, (_event, input: ModelConfigInput) => this.setModelConfig(input));
+    ipcMain.handle(IPC.modelClearConfig, () => this.clearModelConfig());
     ipcMain.handle(IPC.labListSources, () => this.listCaptureSources());
     ipcMain.handle(IPC.labCapture, (_event, sourceId: string) => this.captureSource(String(sourceId)));
     ipcMain.handle(IPC.labRecordSent, () => this.recordSent());

@@ -20,6 +20,9 @@ export interface AppSettings {
   paused: boolean;
   bounds: SavedBounds | null;
   bubbleOpen: boolean;
+  /** 模型服务地址与模型名（非机密，可进设置文件）；密钥不放这里。 */
+  modelBaseUrl: string | null;
+  modelName: string | null;
 }
 
 export type PetVisualState = 'idle' | 'listen' | 'think' | 'speak' | 'error';

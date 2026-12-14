@@ -1,0 +1,375 @@
+/**
+ * 对话服务（W-07）：把 ConversationSession 的事件翻译成
+ * 「宠物表现层命令 + 气泡 UI 状态」，并负责模型选择、密钥与暂停闸门。
+ *
+ * 外发边界（ADR-0004）：本轮只发送文字问题与已保留的对话上下文；
+ * 不发送截图、音频、剪贴板，也不在日志里写请求正文。
+ */
+import { MockChatModel } from '../core/adapters/mock-model.ts';
+import { OpenAiCompatibleModel } from '../core/adapters/openai-compatible.ts';
+import type { ChatModel } from '../core/adapters/types.ts';
+import { ConversationSession, type SessionEvent } from '../core/conversation/session.ts';
+import type { PetEvent, XmCommand } from '../shared/protocol.ts';
+import { PROTOCOL_VERSION } from '../shared/protocol.ts';
+import type {
+  ChatStatus,
+  ModelConfigInput,
+  ModelConfigView,
+  TranscriptEntry,
+} from '../shared/chat.ts';
+import type { PetService } from './pet-service.ts';
+import type { SettingsStore } from './settings-store.ts';
+import type { CredentialStore } from './credentials.ts';
+
+export interface ConversationServiceOptions {
+  pet: PetService;
+  store: SettingsStore;
+  credentials: CredentialStore;
+  onStatusChanged: () => void;
+  onPetEvent?: (events: PetEvent[]) => void;
+  /** 冒烟/离线模式：强制模拟服务，不读密钥。 */
+  forceMock?: boolean;
+  mockChunkDelayMs?: number;
+  firstChunkTimeoutMs?: number;
+  transcriptLimit?: number;
+}
+
+export class ConversationService {
+  private readonly pet: PetService;
+  private readonly store: SettingsStore;
+  private readonly credentials: CredentialStore;
+  private readonly onStatusChanged: () => void;
+  private readonly onPetEvent?: (events: PetEvent[]) => void;
+  private readonly forceMock: boolean;
+  private readonly mockChunkDelayMs: number;
+  private readonly firstChunkTimeoutMs: number;
+  private readonly transcriptLimit: number;
+
+  private model!: ChatModel;
+  private isMock = true;
+  private modelNote: string | null = null;
+  private session!: ConversationSession;
+  private hasApiKey = false;
+
+  private readonly transcript: TranscriptEntry[] = [];
+  private transcriptCounter = 0;
+  private streamingEntryId: string | null = null;
+  private bubbleSequence = 0;
+  private commandCounter = 0;
+  private currentTurnId: string | null = null;
+  private idleTimer: NodeJS.Timeout | null = null;
+  private disposed = false;
+
+  constructor(options: ConversationServiceOptions) {
+    this.pet = options.pet;
+    this.store = options.store;
+    this.credentials = options.credentials;
+    this.onStatusChanged = options.onStatusChanged;
+    this.onPetEvent = options.onPetEvent;
+    this.forceMock = options.forceMock ?? false;
+    this.mockChunkDelayMs = options.mockChunkDelayMs ?? 25;
+    this.firstChunkTimeoutMs = options.firstChunkTimeoutMs ?? 15_000;
+    this.transcriptLimit = options.transcriptLimit ?? 40;
+    this.rebuildModel();
+    this.idleTimer = setInterval(() => {
+      if (this.session.expireIfIdle()) this.onStatusChanged();
+    }, 60_000);
+  }
+
+  // ------------------------------------------------------------------ 对外操作
+
+  send(text: string): { ok: boolean; reason?: string } {
+    const result = this.session.submit(text);
+    if (result.ok) this.onStatusChanged();
+    return result;
+  }
+
+  stop(): void {
+    this.session.stop();
+    this.onStatusChanged();
+  }
+
+  retry(): { ok: boolean; reason?: string } {
+    const result = this.session.retry();
+    if (result.ok) this.onStatusChanged();
+    return result;
+  }
+
+  newSession(): void {
+    this.session.newSession();
+    this.onStatusChanged();
+  }
+
+  pause(): void {
+    this.session.pause();
+    this.onStatusChanged();
+  }
+
+  resume(): void {
+    this.session.resume();
+    this.onStatusChanged();
+  }
+
+  getModelConfig(): ModelConfigView {
+    const settings = this.store.get();
+    return {
+      baseUrl: settings.modelBaseUrl,
+      model: settings.modelName,
+      hasApiKey: this.credentials.hasApiKey(),
+      encryptionAvailable: this.credentials.encryptionAvailable(),
+    };
+  }
+
+  setModelConfig(input: ModelConfigInput): { ok: boolean; error?: string } {
+    const baseUrl = input.baseUrl.trim().replace(/\/+$/, '');
+    const model = input.model.trim();
+    const apiKey = input.apiKey.trim();
+    if (!/^https?:\/\//i.test(baseUrl)) return { ok: false, error: '服务地址必须以 http(s):// 开头' };
+    if (!model) return { ok: false, error: '请填写模型 ID' };
+    try {
+      if (apiKey) this.credentials.setApiKey(apiKey);
+      if (!this.credentials.hasApiKey()) {
+        return { ok: false, error: '还没有可用的密钥：请填写密钥，并确认系统凭据存储可用' };
+      }
+      this.store.patch({ modelBaseUrl: baseUrl, modelName: model });
+      this.rebuildModel();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: (error as Error).message };
+    }
+  }
+
+  clearModelConfig(): { ok: boolean } {
+    this.credentials.clear();
+    this.store.patch({ modelBaseUrl: null, modelName: null });
+    this.rebuildModel();
+    return { ok: true };
+  }
+
+  status(): ChatStatus {
+    const session = this.session.status();
+    const settings = this.store.get();
+    return {
+      modelId: this.model.id,
+      isMock: this.isMock,
+      modelNote: this.modelNote,
+      baseUrl: settings.modelBaseUrl,
+      modelName: settings.modelName,
+      hasApiKey: this.hasApiKey,
+      active: session.active,
+      paused: session.paused,
+      turnId: session.turnId,
+      lastError: session.lastError
+        ? {
+            code: session.lastError.code,
+            message: session.lastError.message,
+            retryable: session.lastError.retryable,
+          }
+        : null,
+      usage: session.usage,
+      contextTurns: session.contextTurns,
+      lastUserText: session.lastUserText,
+      canRetry: session.canRetry,
+      transcript: this.transcript.map((entry) => ({ ...entry })),
+    };
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    if (this.idleTimer) clearInterval(this.idleTimer);
+    this.idleTimer = null;
+    this.session.dispose();
+  }
+
+  // ------------------------------------------------------------------ 内部实现
+
+  private rebuildModel(): void {
+    const built = this.buildModel();
+    this.model = built.model;
+    this.isMock = built.isMock;
+    this.modelNote = built.note;
+    this.hasApiKey = this.credentials.hasApiKey();
+    this.session?.dispose();
+    this.session = new ConversationSession({
+      model: this.model,
+      onEvent: (event) => this.handleEvent(event),
+      config: { firstChunkTimeoutMs: this.firstChunkTimeoutMs },
+    });
+    this.currentTurnId = null;
+    this.streamingEntryId = null;
+    this.onStatusChanged();
+  }
+
+  private buildModel(): { model: ChatModel; isMock: boolean; note: string | null } {
+    if (this.forceMock) {
+      return {
+        model: this.mockModel(),
+        isMock: true,
+        note: '冒烟/离线模式：使用本地模拟服务，回答不是真实模型输出',
+      };
+    }
+    const settings = this.store.get();
+    const baseUrl = settings.modelBaseUrl;
+    const modelName = settings.modelName;
+    const apiKey = this.credentials.getApiKey();
+    if (baseUrl && modelName && apiKey) {
+      try {
+        return { model: new OpenAiCompatibleModel({ baseUrl, apiKey, model: modelName }), isMock: false, note: null };
+      } catch (error) {
+        return { model: this.mockModel(), isMock: true, note: `真实服务配置无效：${(error as Error).message}` };
+      }
+    }
+    const configured = !!(baseUrl || modelName || apiKey);
+    return {
+      model: this.mockModel(),
+      isMock: true,
+      note: configured
+        ? '模型配置不完整或密钥不可用，当前使用本地模拟服务'
+        : '未配置模型服务：当前使用本地模拟服务，回答不是真实模型输出',
+    };
+  }
+
+  private mockModel(): ChatModel {
+    return new MockChatModel({
+      chunkSize: 8,
+      chunkDelayMs: this.mockChunkDelayMs,
+      usage: { inputTokens: 12, outputTokens: 36, totalTokens: 48 },
+    });
+  }
+
+  private handleEvent(event: SessionEvent): void {
+    switch (event.type) {
+      case 'turnStarted': {
+        this.currentTurnId = event.turnId;
+        this.bubbleSequence = 0;
+        this.streamingEntryId = null;
+        this.pet.startTurn(event.turnId);
+        this.pushTranscript({ role: 'user', text: event.userText, turnId: event.turnId, final: true });
+        this.apply('playAction', { name: 'think', priority: 'normal' });
+        break;
+      }
+      case 'turnText': {
+        this.bubbleSequence += 1;
+        this.apply('showBubble', { text: event.text, sequence: this.bubbleSequence, final: false });
+        if (this.bubbleSequence === 1) this.apply('playAction', { name: 'speak', priority: 'low' });
+        this.updateStreamingEntry(event.text, event.turnId, false);
+        break;
+      }
+      case 'turnFinished': {
+        this.bubbleSequence += 1;
+        this.apply('showBubble', { text: event.text, sequence: this.bubbleSequence, final: true });
+        this.apply('playAction', { name: 'nod', priority: 'normal' });
+        this.finalizeStreamingEntry(event.text, event.turnId, event.modelId);
+        this.pet.endTurn();
+        this.currentTurnId = null;
+        break;
+      }
+      case 'turnFailed': {
+        this.apply('playAction', { name: 'error', priority: 'normal' });
+        this.finalizeStreamingEntry(undefined, event.turnId);
+        this.pushTranscript({
+          role: 'error',
+          text: event.message,
+          turnId: event.turnId,
+          final: true,
+          errorCode: event.code,
+          retryable: event.retryable,
+        });
+        this.pet.endTurn();
+        this.currentTurnId = null;
+        break;
+      }
+      case 'turnStopped': {
+        this.apply('stop', {
+          reason: event.reason === 'pause' ? 'pause' : event.reason === 'shutdown' ? 'shutdown' : 'turn-cancelled',
+        });
+        this.finalizeStreamingEntry(undefined, event.turnId);
+        this.pet.endTurn();
+        this.currentTurnId = null;
+        break;
+      }
+      case 'contextCleared': {
+        this.pushTranscript({
+          role: 'system',
+          text:
+            event.reason === 'new-session'
+              ? '已开始新会话：短期上下文已清空。'
+              : '30 分钟没有互动，短期上下文已自动清空。',
+          turnId: 'system',
+          final: true,
+        });
+        break;
+      }
+      case 'usage':
+        break;
+      default:
+        break;
+    }
+    this.onStatusChanged();
+  }
+
+  private apply(type: XmCommand['type'], payload: Record<string, unknown>): void {
+    if (this.disposed) return;
+    const turnId = this.currentTurnId ?? 'host';
+    const command = {
+      version: PROTOCOL_VERSION,
+      commandId: `host-${++this.commandCounter}`,
+      turnId,
+      type,
+      payload,
+    } as unknown as XmCommand;
+    const events = this.pet.dispatch(command);
+    if (events.length > 0) this.onPetEvent?.(events);
+  }
+
+  private updateStreamingEntry(text: string, turnId: string, final: boolean): void {
+    if (this.streamingEntryId === null) {
+      const entry: TranscriptEntry = {
+        id: `entry-${++this.transcriptCounter}`,
+        role: 'assistant',
+        text,
+        turnId,
+        final,
+        at: Date.now(),
+      };
+      this.streamingEntryId = entry.id;
+      this.pushTranscriptEntry(entry);
+      return;
+    }
+    const entry = this.transcript.find((item) => item.id === this.streamingEntryId);
+    if (entry) {
+      entry.text = text;
+      entry.final = final;
+    }
+  }
+
+  private finalizeStreamingEntry(text: string | undefined, turnId: string, modelId?: string): void {
+    if (this.streamingEntryId === null) {
+      if (text) this.pushTranscript({ role: 'assistant', text, turnId, final: true, ...(modelId ? { modelId } : {}) });
+      return;
+    }
+    const entry = this.transcript.find((item) => item.id === this.streamingEntryId);
+    if (entry) {
+      if (text !== undefined) entry.text = text;
+      entry.final = true;
+      if (modelId) entry.modelId = modelId;
+      if (!entry.text) {
+        // 空回答（例如立刻停止）：不留下空气泡。
+        const index = this.transcript.indexOf(entry);
+        if (index >= 0) this.transcript.splice(index, 1);
+      }
+    }
+    this.streamingEntryId = null;
+  }
+
+  private pushTranscript(entry: Omit<TranscriptEntry, 'id' | 'at'>): void {
+    this.pushTranscriptEntry({ ...entry, id: `entry-${++this.transcriptCounter}`, at: Date.now() });
+  }
+
+  private pushTranscriptEntry(entry: TranscriptEntry): void {
+    this.transcript.push(entry);
+    if (this.transcript.length > this.transcriptLimit) {
+      this.transcript.splice(0, this.transcript.length - this.transcriptLimit);
+    }
+  }
+}

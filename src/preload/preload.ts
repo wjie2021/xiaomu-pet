@@ -41,6 +41,16 @@ const api: XiaomuApi = {
   displays: {
     list: () => ipcRenderer.invoke(IPC.displayList),
   },
+  chat: {
+    send: (text) => ipcRenderer.invoke(IPC.chatSend, text) as Promise<{ ok: boolean; reason?: string }>,
+    stop: () => ipcRenderer.invoke(IPC.chatStop) as Promise<void>,
+    retry: () => ipcRenderer.invoke(IPC.chatRetry) as Promise<{ ok: boolean; reason?: string }>,
+    newSession: () => ipcRenderer.invoke(IPC.chatNew) as Promise<void>,
+    getModelConfig: () => ipcRenderer.invoke(IPC.modelGetConfig),
+    setModelConfig: (config) =>
+      ipcRenderer.invoke(IPC.modelSetConfig, config) as Promise<{ ok: boolean; error?: string }>,
+    clearModelConfig: () => ipcRenderer.invoke(IPC.modelClearConfig) as Promise<{ ok: boolean }>,
+  },
   lab: {
     listSources: () => ipcRenderer.invoke(IPC.labListSources),
     capture: (sourceId) => ipcRenderer.invoke(IPC.labCapture, sourceId),

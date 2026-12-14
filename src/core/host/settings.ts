@@ -25,6 +25,8 @@ export function defaultSettings(): AppSettings {
     paused: false,
     bounds: null,
     bubbleOpen: false,
+    modelBaseUrl: null,
+    modelName: null,
   };
 }
 
@@ -70,8 +72,16 @@ export function sanitizeSettings(raw: unknown): { settings: AppSettings; dropped
     paused: typeof raw.paused === 'boolean' ? raw.paused : base.paused,
     bounds: parseBounds(raw.bounds),
     bubbleOpen: typeof raw.bubbleOpen === 'boolean' ? raw.bubbleOpen : base.bubbleOpen,
+    modelBaseUrl: parseHttpUrl(raw.modelBaseUrl),
+    modelName: typeof raw.modelName === 'string' && raw.modelName.length > 0 ? raw.modelName : null,
   };
   return { settings, droppedCredentialKeys };
+}
+
+function parseHttpUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length === 0) return null;
+  if (!/^https?:\/\//i.test(value)) return null;
+  return value.replace(/\/+$/, '');
 }
 
 /** 窗口尺寸 = 皮肤帧尺寸 × 缩放，四舍五入并限制在合理范围内。 */

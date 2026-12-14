@@ -6,8 +6,10 @@
  */
 import type { Capabilities, PetEvent, XmCommand } from './protocol.ts';
 import type { AppSettings, PetSnapshot } from './state.ts';
+import type { ChatStatus, ModelConfigInput, ModelConfigView } from './chat.ts';
 
 export type { AppSettings, PetSnapshot } from './state.ts';
+export type { ChatStatus, ModelConfigInput, ModelConfigView, TranscriptEntry, TranscriptRole } from './chat.ts';
 
 export const IPC = {
   petReady: 'pet:ready',
@@ -30,6 +32,13 @@ export const IPC = {
   hostOpenLab: 'host:open-lab',
   hostQuit: 'host:quit',
   displayList: 'display:list',
+  chatSend: 'chat:send',
+  chatStop: 'chat:stop',
+  chatRetry: 'chat:retry',
+  chatNew: 'chat:new',
+  modelGetConfig: 'model:get-config',
+  modelSetConfig: 'model:set-config',
+  modelClearConfig: 'model:clear-config',
   labListSources: 'lab:list-sources',
   labCapture: 'lab:capture',
   labRecordSent: 'lab:record-sent',
@@ -58,6 +67,8 @@ export interface HostStatus {
   shortcutOk: boolean;
   /** 滚动窗口位置是否被纠正（例如副屏被拔掉后回到主屏）。 */
   recovered: boolean;
+  /** 对话与模型服务状态（W-07）。 */
+  chat: ChatStatus;
 }
 
 export interface DragPayload {
@@ -115,6 +126,15 @@ export interface XiaomuApi {
   };
   displays: {
     list(): Promise<DisplayInfo[]>;
+  };
+  chat: {
+    send(text: string): Promise<{ ok: boolean; reason?: string }>;
+    stop(): Promise<void>;
+    retry(): Promise<{ ok: boolean; reason?: string }>;
+    newSession(): Promise<void>;
+    getModelConfig(): Promise<ModelConfigView>;
+    setModelConfig(config: ModelConfigInput): Promise<{ ok: boolean; error?: string }>;
+    clearModelConfig(): Promise<{ ok: boolean }>;
   };
   lab: {
     listSources(): Promise<CaptureSourceInfo[]>;

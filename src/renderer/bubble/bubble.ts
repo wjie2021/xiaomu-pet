@@ -1,88 +1,199 @@
 /**
- * 对话面板（W-08 骨架）：显示宿主状态、外观切换、暂停/静音/缩放/找回主屏，并触发 A02 试演。
- * 真正的对话编排在 W-07 / W-09 接入，这里刻意不提供假的聊天回答。
+ * 对话面板（W-09）：真正的文字对话 UI。
+ *
+ * 只做展示与意图上报：轮次、超时、取消、迟到隔离、模型选择都在主进程的
+ * ConversationService 与 ConversationSession 里完成，这里不复制决策逻辑。
  */
-import type { HostStatus } from '../../shared/ipc.ts';
+import type { HostStatus, TranscriptEntry } from '../../shared/ipc.ts';
 
 const api = window.xiaomu;
-let status: HostStatus | null = null;
-
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-const chips = {
-  paused: $('chip-paused'),
-  muted: $('chip-muted'),
-  top: $('chip-top'),
-};
-const messages = $('messages');
-const empty = $('empty');
-const meta = $('meta');
+let status: HostStatus | null = null;
+let rendering = '';
+let sending = false;
+let settingsOpen = false;
+
+const transcriptEl = $('transcript');
+const emptyEl = $('empty');
+const input = $('input') as HTMLTextAreaElement;
+const noteEl = $('note');
+const usageEl = $('usage');
+
+function setNote(message: string, isError = false): void {
+  noteEl.textContent = message;
+  noteEl.classList.toggle('error', isError);
+}
 
 function render(next: HostStatus): void {
   status = next;
-  const { settings, snapshot, capabilities } = next;
-  chips.paused.classList.toggle('on', settings.paused);
-  chips.muted.classList.toggle('on', settings.muted);
-  chips.top.classList.toggle('on', settings.alwaysOnTop);
+  const chat = next.chat;
 
-  if (snapshot.bubble) {
-    empty.style.display = 'none';
-    messages.innerHTML = '';
-    const bubble = document.createElement('div');
-    bubble.className = 'bubble';
-    const who = document.createElement('div');
-    who.className = 'who';
-    who.textContent = settings.paused ? '小沐 · 已暂停（迟到结果不会展示）' : '小沐';
-    const body = document.createElement('div');
-    body.textContent = snapshot.bubble.text;
-    bubble.append(who, body);
-    messages.append(bubble);
+  $('chip-model').textContent = chat.isMock ? '模拟服务' : `真实服务 · ${chat.modelName ?? ''}`;
+  $('chip-model').classList.toggle('on', !chat.isMock);
+  $('chip-paused').classList.toggle('on', chat.paused);
+  $('chip-muted').classList.toggle('on', next.settings.muted);
+
+  const signature = JSON.stringify([chat.transcript, chat.active, chat.lastError]);
+  if (signature !== rendering) {
+    rendering = signature;
+    renderTranscript(chat.transcript, chat.active);
   }
 
-  meta.textContent = [
-    `外观 ${capabilities.skinId}`,
-    `动作 ${capabilities.actions.join('/')}`,
-    `缩放 ${settings.scale}×`,
-    `状态 ${snapshot.state}`,
-    next.shortcutOk ? '快捷键 Ctrl+Alt+X' : '快捷键冲突，请重设',
-    next.recovered ? '位置已自动找回' : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  ($('stop') as HTMLButtonElement).hidden = !chat.active;
+  ($('send') as HTMLButtonElement).disabled = chat.active || chat.paused;
+  ($('retry') as HTMLButtonElement).hidden = !(chat.lastError?.retryable ?? false);
+  timeUsage(chat);
+
+  if (chat.modelNote) setNote(chat.modelNote);
+  else if (chat.lastError) setNote(`失败：${chat.lastError.message}`, true);
+  else if (!chat.active) setNote('V0.1 只发送文字问题；本轮未使用截图。');
 }
 
-api.host.onStatus(render);
-void api.host.getState().then(render);
+function timeUsage(chat: HostStatus['chat']): void {
+  const usage = chat.usage;
+  const parts: string[] = [];
+  if (usage.totalTokens !== undefined) parts.push(`用量 ${usage.totalTokens} tokens`);
+  else if (usage.inputTokens !== undefined || usage.outputTokens !== undefined) {
+    parts.push(`用量 输入 ${usage.inputTokens ?? '?'} / 输出 ${usage.outputTokens ?? '?'}`);
+  }
+  if (chat.contextTurns > 0) parts.push(`上下文 ${chat.contextTurns} 轮`);
+  usageEl.textContent = parts.join(' · ');
+}
 
+function renderTranscript(entries: TranscriptEntry[], active: boolean): void {
+  transcriptEl.innerHTML = '';
+  emptyEl.style.display = entries.length === 0 ? 'block' : 'none';
+  const nearBottom = isNearBottom();
+  for (const entry of entries) {
+    const wrapper = document.createElement('div');
+    wrapper.className = `msg ${entry.role}`;
+    const body = document.createElement('div');
+    body.className = 'body';
+    if (!entry.final && entry.role === 'assistant') body.classList.add('cursor');
+    body.textContent = entry.text;
+    wrapper.append(body);
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    if (entry.role === 'assistant') {
+      meta.textContent = entry.final
+        ? `小沐${entry.modelId ? ` · ${entry.modelId}` : ''} · 本轮未使用截图`
+        : '正在回复…';
+    } else if (entry.role === 'error') {
+      meta.textContent = `${entry.errorCode ?? 'error'}${entry.retryable ? ' · 可重试' : ''}`;
+    } else if (entry.role === 'user') {
+      meta.textContent = '你';
+    }
+    if (meta.textContent) wrapper.append(meta);
+    transcriptEl.append(wrapper);
+  }
+  if (nearBottom) transcriptEl.scrollIntoView({ block: 'end' });
+  if (active) transcriptEl.scrollIntoView({ block: 'end' });
+}
+
+function isNearBottom(): boolean {
+  const main = transcriptEl.parentElement;
+  if (!main) return true;
+  return main.scrollTop + main.clientHeight >= main.scrollHeight - 40;
+}
+
+async function send(): Promise<void> {
+  if (sending) return;
+  const text = input.value.trim();
+  if (!text) return;
+  sending = true;
+  setNote('');
+  input.value = '';
+  autoGrow();
+  try {
+    const result = await api.chat.send(text);
+    if (!result.ok) {
+      setNote(
+        result.reason === 'paused' ? '已暂停，恢复后才能提问。' : `无法发送：${result.reason ?? '未知原因'}`,
+        true,
+      );
+      input.value = text;
+    }
+  } catch (error) {
+    setNote(`发送失败：${(error as Error).message}`, true);
+  } finally {
+    sending = false;
+    input.focus();
+  }
+}
+
+function autoGrow(): void {
+  input.style.height = 'auto';
+  input.style.height = `${Math.min(120, Math.max(42, input.scrollHeight))}px`;
+}
+
+// ------------------------------------------------------------------ 事件绑定
+
+input.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    void send();
+  }
+});
+input.addEventListener('input', autoGrow);
+$('send').addEventListener('click', () => void send());
+$('stop').addEventListener('click', () => {
+  void api.chat.stop();
+  setNote('已停止本轮；后续到达的内容不会显示。');
+});
+$('retry').addEventListener('click', async () => {
+  const result = await api.chat.retry();
+  if (!result.ok) setNote(`无法重试：${result.reason ?? '未知原因'}`, true);
+});
+$('new-session').addEventListener('click', async () => {
+  await api.chat.newSession();
+  setNote('已开始新会话：短期上下文已清空。');
+  input.focus();
+});
 $('close').addEventListener('click', () => void api.host.closeBubble());
 $('toggle-muted').addEventListener('click', () => void api.host.setMuted(!status?.settings.muted));
 $('toggle-paused').addEventListener('click', () => void api.host.setPaused(!status?.settings.paused));
-$('toggle-top').addEventListener('click', () => void api.host.toggleAlwaysOnTop());
-$('scale-down').addEventListener('click', () => {
-  const scale = status?.settings.scale ?? 1;
-  void api.host.setScale(Math.max(0.5, Math.round((scale - 0.25) * 100) / 100));
+
+// ------------------------------------------------------------------ 模型设置
+
+async function loadConfig(): Promise<void> {
+  const view = await api.chat.getModelConfig();
+  ($('base-url') as HTMLInputElement).value = view.baseUrl ?? '';
+  ($('model-name') as HTMLInputElement).value = view.model ?? '';
+  ($('api-key') as HTMLInputElement).value = '';
+  $('settings-hint').textContent = view.encryptionAvailable
+    ? '密钥保存在系统凭据存储（加密后落盘），不会写入设置文件或日志。'
+    : '当前系统不支持加密存储，无法保存密钥；仍可使用模拟服务。';
+  $('model-line').textContent = view.hasApiKey ? '已保存密钥' : '尚未保存密钥';
+}
+
+$('settings-toggle').addEventListener('click', async () => {
+  settingsOpen = !settingsOpen;
+  $('settings').classList.toggle('open', settingsOpen);
+  if (settingsOpen) await loadConfig();
 });
-$('scale-up').addEventListener('click', () => {
-  const scale = status?.settings.scale ?? 1;
-  void api.host.setScale(Math.min(2, Math.round((scale + 0.25) * 100) / 100));
+
+$('save-model').addEventListener('click', async () => {
+  const baseUrl = ($('base-url') as HTMLInputElement).value.trim();
+  const model = ($('model-name') as HTMLInputElement).value.trim();
+  const apiKey = ($('api-key') as HTMLInputElement).value.trim();
+  const result = await api.chat.setModelConfig({ baseUrl, model, apiKey });
+  if (!result.ok) {
+    setNote(`保存失败：${result.error ?? '未知错误'}`, true);
+    return;
+  }
+  ($('api-key') as HTMLInputElement).value = '';
+  setNote('已保存配置。发送一条消息即可验证真实服务是否可用。');
+  await loadConfig();
 });
-$('switch-skin').addEventListener('click', () => {
-  if (!status) return;
-  const next = status.skins.find((skinId) => skinId !== status!.snapshot.skinId);
-  if (next) void api.host.switchSkin(next);
+
+$('clear-model').addEventListener('click', async () => {
+  await api.chat.clearModelConfig();
+  setNote('已清除密钥与真实服务配置，回到模拟服务。');
+  await loadConfig();
 });
-$('recover').addEventListener('click', () => void api.host.recover());
-$('open-lab').addEventListener('click', () => void api.host.openLab());
-$('demo').addEventListener('click', async () => {
-  empty.style.display = 'none';
-  const { events } = await api.host.demo();
-  const failures = events.filter((event) => event.type === 'failed');
-  const line = document.createElement('div');
-  line.className = 'meta';
-  line.textContent = `试演完成：${events.length} 个事件${
-    failures.length > 0
-      ? `，降级 ${failures.map((event) => (event.type === 'failed' ? event.code : '')).join('/')}`
-      : '，无降级'
-  }（当前外观可能不支持某些动作，属预期）`;
-  messages.append(line);
-});
+
+api.host.onStatus(render);
+void api.host.getState().then(render);
+input.focus();
