@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; media-src blob:; style-src 'unsafe-inline'; script-src 'self'"
+    />
+    <title>小沐 · 平台风险样机（M0）</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #16171c;
+        --panel: #21232b;
+        --line: #31343f;
+        --text: #eceef5;
+        --muted: #99a0b1;
+        --accent: #5ab0bf;
+        --warn: #f2a65a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 13px/1.6 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      header {
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+      header h1 {
+        margin: 0;
+        font-size: 16px;
+      }
+      header p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      main {
+        padding: 14px 18px 24px;
+        display: grid;
+        gap: 14px;
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+      @media (max-width: 760px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      section h2 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        color: var(--accent);
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 8px 0;
+      }
+      button {
+        background: #2b2e38;
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #072126;
+        font-weight: 600;
+      }
+      button.warn {
+        border-color: var(--warn);
+        color: var(--warn);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .list {
+        max-height: 190px;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        cursor: pointer;
+      }
+      .item:last-child {
+        border-bottom: none;
+      }
+      .item.selected {
+        background: #2c3742;
+      }
+      .item img {
+        width: 64px;
+        height: 36px;
+        object-fit: cover;
+        border-radius: 4px;
+        background: #000;
+      }
+      .item .name {
+        font-size: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .preview {
+        margin-top: 8px;
+        border: 1px dashed var(--line);
+        border-radius: 8px;
+        padding: 8px;
+      }
+      .preview img {
+        max-width: 100%;
+        max-height: 220px;
+        display: block;
+        border-radius: 6px;
+      }
+      .metric {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .metric b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .error {
+        color: var(--warn);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 4px 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>平台风险样机（M0 · W-04）</h1>
+      <p>
+        验证透明窗、点击穿透、多屏 DPI、窗口截图与录放互斥的最低可行路径。<strong>样机不外发任何内容、不把截图写入磁盘</strong>，
+        这里统计的「发送」只是一个计数器，用来说明「确认前不会外发」。
+      </p>
+    </header>
+    <main>
+      <section>
+        <h2>1 · 窗口截图与预览</h2>
+        <div class="row">
+          <button id="refresh-sources">刷新截图源</button>
+          <span class="metric" id="source-meta">尚未枚举</span>
+        </div>
+        <div class="list" id="sources"></div>
+        <div class="preview" id="preview" hidden>
+          <img id="preview-img" alt="截图预览" />
+          <div class="row">
+            <button class="primary" id="send">确认（计一次发送）</button>
+            <button id="cancel">取消并丢弃</button>
+            <span class="metric" id="preview-meta"></span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="metric" id="capture-stats"></span>
+        </div>
+        <p class="hint">预期：取消后不应有任何发送计数；确认后计数 +1，且图像只存在于内存。</p>
+      </section>
+
+      <section>
+        <h2>2 · 录放音与打断</h2>
+        <div class="row">
+          <button id="record" class="primary">按住说话</button>
+          <button id="play" disabled>播放刚录的</button>
+          <button id="interrupt" class="warn" disabled>打断播放</button>
+        </div>
+        <div class="metric" id="audio-meta">尚未录音</div>
+        <div class="row">
+          <span class="metric" id="audio-err"></span>
+        </div>
+        <p class="hint">
+          预期：松手即停止采集；播放中按下「按住说话」或「打断」应立即静音，并记录从按下到音频停止的毫秒数（目标 ≤250ms）。
+        </p>
+      </section>
+
+      <section>
+        <h2>3 · 显示器与 DPI</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>显示器</th>
+              <th>工作区</th>
+              <th>缩放</th>
+            </tr>
+          </thead>
+          <tbody id="displays"></tbody>
+        </table>
+        <p class="hint">预期：混合 DPI 下窗口坐标使用 DIP，截图按物理像素；把桌宠拖到副屏再重启不应丢失。</p>
+      </section>
+
+      <section>
+        <h2>4 · 权限与统计</h2>
+        <div class="metric" id="permissions">尚未产生权限决策</div>
+        <p class="hint">
+          宿主默认拒绝所有权限请求，只允许本窗口申请麦克风（SAFE-01）。这里的拒绝计数用于确认「没被允许的能力确实没有发生」。
+        </p>
+      </section>
+    </main>
+    <script src="./lab.js"></script>
+  </body>
+</html>

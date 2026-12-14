@@ -1,0 +1,54 @@
+/**
+ * 跨模块共享的状态 DTO（宿主设置、宠物快照）。
+ *
+ * 放在 shared 是为了让 IPC 契约不必反向依赖 core；core 与 main 都向这一层看。
+ */
+
+export interface SavedBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface AppSettings {
+  version: number;
+  skinId: string | null;
+  scale: number;
+  alwaysOnTop: boolean;
+  muted: boolean;
+  paused: boolean;
+  bounds: SavedBounds | null;
+  bubbleOpen: boolean;
+}
+
+export type PetVisualState = 'idle' | 'listen' | 'think' | 'speak' | 'error';
+
+export interface BubbleState {
+  text: string;
+  sequence: number;
+  final: boolean;
+}
+
+export interface FrameSnapshot {
+  file: string;
+  width: number;
+  height: number;
+  anchorX: number;
+  anchorY: number;
+  action: string;
+  frameIndex: number;
+  frameCount: number;
+}
+
+export interface PetSnapshot {
+  skinId: string;
+  action: string;
+  frame: FrameSnapshot | null;
+  bubble: BubbleState | null;
+  state: PetVisualState;
+  muted: boolean;
+  paused: boolean;
+  speaking: { audioRef: string } | null;
+  turnId: string | null;
+}

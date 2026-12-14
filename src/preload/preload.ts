@@ -1,0 +1,55 @@
+/**
+ * preload：渲染进程唯一的能力入口（contextIsolation + sandbox）。
+ * 这里只做转发与类型约束，不含任何业务判断。
+ */
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import { IPC, type XiaomuApi } from '../shared/ipc.ts';
+import type { HostStatus, LabStats } from '../shared/ipc.ts';
+
+const api: XiaomuApi = {
+  pet: {
+    ready: () => ipcRenderer.send(IPC.petReady),
+    onState: (callback) => {
+      const listener = (_event: IpcRendererEvent, status: HostStatus) => callback(status);
+      ipcRenderer.on(IPC.petState, listener);
+      return () => ipcRenderer.removeListener(IPC.petState, listener);
+    },
+    setIgnoreMouse: (ignore) => ipcRenderer.send(IPC.petSetIgnoreMouse, ignore),
+    drag: (payload) => ipcRenderer.send(IPC.petDrag, payload),
+    clicked: () => ipcRenderer.send(IPC.petClicked),
+  },
+  host: {
+    getState: () => ipcRenderer.invoke(IPC.hostGetState) as Promise<HostStatus>,
+    send: (command) => ipcRenderer.invoke(IPC.hostCommand, command),
+    setMuted: (muted) => ipcRenderer.invoke(IPC.hostSetMuted, muted) as Promise<HostStatus>,
+    setPaused: (paused) => ipcRenderer.invoke(IPC.hostSetPaused, paused) as Promise<HostStatus>,
+    toggleAlwaysOnTop: () => ipcRenderer.invoke(IPC.hostToggleTop) as Promise<HostStatus>,
+    setScale: (scale) => ipcRenderer.invoke(IPC.hostSetScale, scale) as Promise<HostStatus>,
+    switchSkin: (skinId) => ipcRenderer.invoke(IPC.hostSwitchSkin, skinId) as Promise<HostStatus>,
+    openBubble: () => ipcRenderer.invoke(IPC.hostOpenBubble) as Promise<void>,
+    closeBubble: () => ipcRenderer.invoke(IPC.hostCloseBubble) as Promise<void>,
+    recover: () => ipcRenderer.invoke(IPC.hostRecover) as Promise<HostStatus>,
+    demo: () => ipcRenderer.invoke(IPC.hostDemo) as Promise<{ events: PetEventList }>,
+    openLab: () => ipcRenderer.invoke(IPC.hostOpenLab) as Promise<void>,
+    quit: () => ipcRenderer.send(IPC.hostQuit),
+    onStatus: (callback) => {
+      const listener = (_event: IpcRendererEvent, status: HostStatus) => callback(status);
+      ipcRenderer.on(IPC.hostStatus, listener);
+      return () => ipcRenderer.removeListener(IPC.hostStatus, listener);
+    },
+  },
+  displays: {
+    list: () => ipcRenderer.invoke(IPC.displayList),
+  },
+  lab: {
+    listSources: () => ipcRenderer.invoke(IPC.labListSources),
+    capture: (sourceId) => ipcRenderer.invoke(IPC.labCapture, sourceId),
+    recordSent: () => ipcRenderer.invoke(IPC.labRecordSent) as Promise<LabStats>,
+    recordCancelled: () => ipcRenderer.invoke(IPC.labRecordCancelled) as Promise<LabStats>,
+    stats: () => ipcRenderer.invoke(IPC.labStats) as Promise<LabStats>,
+  },
+};
+
+type PetEventList = Awaited<ReturnType<XiaomuApi['host']['send']>>;
+
+contextBridge.exposeInMainWorld('xiaomu', api);

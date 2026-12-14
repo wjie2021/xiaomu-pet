@@ -1,0 +1,126 @@
+/**
+ * 宿主与渲染进程之间的 IPC 契约（preload 白名单）。
+ *
+ * 渲染进程拿不到 Node / Electron 能力，只能调用这里声明的方法；
+ * 方法名与 payload 同时供主进程 handler 使用，避免两边字符串漂移。
+ */
+import type { Capabilities, PetEvent, XmCommand } from './protocol.ts';
+import type { AppSettings, PetSnapshot } from './state.ts';
+
+export type { AppSettings, PetSnapshot } from './state.ts';
+
+export const IPC = {
+  petReady: 'pet:ready',
+  petState: 'pet:state',
+  petSetIgnoreMouse: 'pet:set-ignore-mouse',
+  petDrag: 'pet:drag',
+  petClicked: 'pet:clicked',
+  hostGetState: 'host:get-state',
+  hostStatus: 'host:status',
+  hostCommand: 'host:command',
+  hostSetMuted: 'host:set-muted',
+  hostSetPaused: 'host:set-paused',
+  hostToggleTop: 'host:toggle-top',
+  hostSetScale: 'host:set-scale',
+  hostSwitchSkin: 'host:switch-skin',
+  hostOpenBubble: 'host:open-bubble',
+  hostCloseBubble: 'host:close-bubble',
+  hostRecover: 'host:recover',
+  hostDemo: 'host:demo',
+  hostOpenLab: 'host:open-lab',
+  hostQuit: 'host:quit',
+  displayList: 'display:list',
+  labListSources: 'lab:list-sources',
+  labCapture: 'lab:capture',
+  labRecordSent: 'lab:record-sent',
+  labRecordCancelled: 'lab:record-cancelled',
+  labStats: 'lab:stats',
+} as const;
+
+export interface DisplayInfo {
+  id: number;
+  label: string;
+  bounds: { x: number; y: number; width: number; height: number };
+  workArea: { x: number; y: number; width: number; height: number };
+  scaleFactor: number;
+  primary: boolean;
+}
+
+export interface HostStatus {
+  snapshot: PetSnapshot;
+  settings: AppSettings;
+  capabilities: Capabilities;
+  skins: string[];
+  displays: DisplayInfo[];
+  /** 当前帧的绝对 file:// URL，渲染进程直接加载；null 表示暂无帧。 */
+  frameUrl: string | null;
+  /** 全局快捷键是否注册成功（PRD §3：冲突时提示重设）。 */
+  shortcutOk: boolean;
+  /** 滚动窗口位置是否被纠正（例如副屏被拔掉后回到主屏）。 */
+  recovered: boolean;
+}
+
+export interface DragPayload {
+  phase: 'start' | 'move' | 'end';
+  screenX: number;
+  screenY: number;
+}
+
+export interface CaptureSourceInfo {
+  id: string;
+  name: string;
+  kind: 'screen' | 'window';
+  thumbnail: string;
+}
+
+export interface CaptureResult {
+  sourceId: string;
+  width: number;
+  height: number;
+  /** data:image/png;base64,... —— 只存在于内存与 IPC，不落盘（PRD §6）。 */
+  dataUrl: string;
+}
+
+export interface LabStats {
+  captured: number;
+  sent: number;
+  cancelled: number;
+  permissionDenials: string[];
+}
+
+/** preload 暴露到 window.xiaomu 的 API（渲染进程唯一能力来源）。 */
+export interface XiaomuApi {
+  pet: {
+    ready(): void;
+    onState(callback: (status: HostStatus) => void): () => void;
+    setIgnoreMouse(ignore: boolean): void;
+    drag(payload: DragPayload): void;
+    clicked(): void;
+  };
+  host: {
+    getState(): Promise<HostStatus>;
+    send(command: XmCommand): Promise<PetEvent[]>;
+    setMuted(muted: boolean): Promise<HostStatus>;
+    setPaused(paused: boolean): Promise<HostStatus>;
+    toggleAlwaysOnTop(): Promise<HostStatus>;
+    setScale(scale: number): Promise<HostStatus>;
+    switchSkin(skinId: string): Promise<HostStatus>;
+    openBubble(): Promise<void>;
+    closeBubble(): Promise<void>;
+    recover(): Promise<HostStatus>;
+    demo(): Promise<{ events: PetEvent[] }>;
+    openLab(): Promise<void>;
+    quit(): void;
+    onStatus(callback: (status: HostStatus) => void): () => void;
+  };
+  displays: {
+    list(): Promise<DisplayInfo[]>;
+  };
+  lab: {
+    listSources(): Promise<CaptureSourceInfo[]>;
+    capture(sourceId: string): Promise<CaptureResult>;
+    recordSent(): Promise<LabStats>;
+    recordCancelled(): Promise<LabStats>;
+    stats(): Promise<LabStats>;
+  };
+}

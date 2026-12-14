@@ -21,38 +21,10 @@ import type {
 } from '../../shared/protocol.ts';
 import { validateCommand } from '../../shared/protocol.ts';
 import { resolveActionFallback, type ValidatedSkin } from '../../shared/skin.ts';
+import type { BubbleState, FrameSnapshot, PetSnapshot, PetVisualState } from '../../shared/state.ts';
 import type { SkinRegistry } from './registry.ts';
 
-export type PetVisualState = 'idle' | 'listen' | 'think' | 'speak' | 'error';
-
-export interface BubbleState {
-  text: string;
-  sequence: number;
-  final: boolean;
-}
-
-export interface FrameSnapshot {
-  file: string;
-  width: number;
-  height: number;
-  anchorX: number;
-  anchorY: number;
-  action: string;
-  frameIndex: number;
-  frameCount: number;
-}
-
-export interface PetSnapshot {
-  skinId: string;
-  action: string;
-  frame: FrameSnapshot | null;
-  bubble: BubbleState | null;
-  state: PetVisualState;
-  muted: boolean;
-  paused: boolean;
-  speaking: { audioRef: string } | null;
-  turnId: string | null;
-}
+export type { BubbleState, FrameSnapshot, PetSnapshot, PetVisualState } from '../../shared/state.ts';
 
 interface PlayingAction {
   name: string;
@@ -392,13 +364,14 @@ export class PetRuntime {
       frameIndex: 0,
       turnId,
     };
-    // 回退到 idle 且已经在播 idle 时，不重复入队，只报告能力缺失。
-    if (fallback === 'idle' && this.currentAction?.name === 'idle' && this.queue.length === 0) {
-      return;
-    }
-    this.enqueue(playing, payload.priority ?? 'normal');
-    if (!this.currentAction) {
-      this.startAction(this.queue.shift()!, this.now());
+    // 待机只是背景：任何非 idle 动作都应立刻打断 idle，否则会永远排在循环动画后面。
+    const idleIsPlaying = this.currentAction?.name === 'idle';
+    const preempt = !this.currentAction || (idleIsPlaying && fallback !== 'idle') || payload.priority === 'high';
+    if (preempt) {
+      this.queue = [];
+      this.startAction(playing, this.now());
+    } else {
+      this.enqueue(playing, payload.priority ?? 'normal');
     }
     push({ type: 'actionStarted', turnId, action: fallback });
   }

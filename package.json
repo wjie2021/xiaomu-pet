@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "小沐 Xiaomu Pet · Windows 透明桌宠（V0.1）",
+  "main": "dist/main/main.cjs",
   "engines": {
     "node": ">=22"
   },
@@ -14,6 +15,10 @@
     "build": "node scripts/build.mjs",
     "verify": "npm run typecheck && npm run boundaries && npm test && npm run build",
     "skins": "python scripts/gen_skins.py",
+    "icons": "python scripts/gen_icons.py",
+    "start": "npm run build && node scripts/electron-run.mjs",
+    "smoke": "npm run build && node scripts/electron-run.mjs --smoke",
+    "lab": "npm run build && node scripts/electron-run.mjs --lab",
     "demo:a02": "node --import tsx scripts/demo-a02.ts"
   },
   "devDependencies": {

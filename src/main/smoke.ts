@@ -1,0 +1,229 @@
+/**
+ * 冒烟测试（W-04 / W-08 证据）：真实启动 Electron 主进程与宠物窗口，
+ * 验证透明窗、渲染出像素、皮肤切换、位置记忆、找回、截图源枚举，并写出报告与截图。
+ *
+ * 运行：npm run smoke
+ * 说明：截图证据来自测试皮肤，不含任何用户内容；截图数据本身不落盘（P2），只落窗口渲染结果。
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { app } from 'electron';
+import type { PetApp } from './app.ts';
+import { appRoot } from './paths.ts';
+import { opaqueRatio } from '../core/pet/hit-test.ts';
+
+interface Check {
+  name: string;
+  ok: boolean;
+  detail: string;
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<number> {
+  const now = new Date();
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const outDir = path.join(appRoot, 'artifacts', day, 'smoke');
+  mkdirSync(outDir, { recursive: true });
+
+  const checks: Check[] = [];
+  const add = (name: string, ok: boolean, detail: string) => {
+    checks.push({ name, ok, detail });
+    console.log(`[smoke] ${ok ? 'ok  ' : 'FAIL'} ${name} — ${detail}`);
+  };
+
+  const pet = petApp.windows.pet;
+  if (!pet) {
+    add('pet-window', false, '未创建宠物窗口');
+    return finish(-1);
+  }
+  await sleep(1200);
+  pet.showInactive();
+  await sleep(500);
+
+  const status = petApp.status();
+  add(
+    'capabilities',
+    status.capabilities.version === 1 && status.capabilities.actions.includes('nod'),
+    `skin=${status.capabilities.skinId} actions=${status.capabilities.actions.join(',')}`,
+  );
+  add('frame-url', (status.frameUrl ?? '').endsWith('.png') && existsSync(status.frameUrl!.replace('file://', '')), status.frameUrl ?? 'null');
+
+  const displays = petApp.displayInfos();
+  const bounds = pet.getBounds();
+  const onScreen = displays.some(
+    (display) =>
+      bounds.x >= display.workArea.x - 1 &&
+      bounds.y >= display.workArea.y - 1 &&
+      bounds.x + bounds.width <= display.workArea.x + display.workArea.width + 1 &&
+      bounds.y + bounds.height <= display.workArea.y + display.workArea.height + 1,
+  );
+  add(
+    'bounds-on-screen',
+    onScreen,
+    `bounds=${JSON.stringify(bounds)} displays=${displays.map((d) => `${d.label}@${d.scaleFactor}x`).join(' | ')}`,
+  );
+  add('always-on-top', pet.isAlwaysOnTop(), `isAlwaysOnTop=${pet.isAlwaysOnTop()}`);
+
+  const imageA = await pet.capturePage();
+  const pngA = imageA.toPNG();
+  writeFileSync(path.join(outDir, 'pet-a.png'), pngA);
+  const bitmapA = imageA.toBitmap();
+  const sizeA = imageA.getSize();
+  const ratioA = opaqueRatio({ pixels: bitmapA, width: sizeA.width, height: sizeA.height });
+  const cornerAlpha = bitmapA[3] ?? 0;
+  add(
+    'transparent-render',
+    cornerAlpha < 16 && ratioA > 0.05,
+    `cornerAlpha=${cornerAlpha} opaqueRatio=${ratioA.toFixed(3)} size=${sizeA.width}x${sizeA.height}`,
+  );
+
+  const turn = `smoke-${Date.now()}`;
+  const send = (commandId: string, type: string, payload: Record<string, unknown>) =>
+    petApp.dispatch({ version: 1, commandId, turnId: turn, type, payload });
+
+  // 待机资源按门槛口径测：只有宠物窗口、没有对话面板/样机/截图占用。
+  await sleep(2500);
+  const idleMetrics = app.getAppMetrics();
+  const idleMB = idleMetrics.reduce((sum, metric) => sum + metric.memory.workingSetSize, 0) / 1024;
+  const breakdown = idleMetrics
+    .map((metric) => `${metric.type}=${(metric.memory.workingSetSize / 1024).toFixed(1)}MB`)
+    .join(' ');
+  add(
+    'idle-memory',
+    idleMB > 0 && idleMB <= 300,
+    `${idleMB.toFixed(1)} MB / ${idleMetrics.length} 个进程（单只宠物待机，门槛 300MB）| ${breakdown}`,
+  );
+
+  send(`${turn}-1`, 'playAction', { name: 'think' });
+  await sleep(200);
+  add('command-think', petApp.status().snapshot.action === 'think', petApp.status().snapshot.action);
+
+  send(`${turn}-2`, 'showBubble', { text: '先给结论：选「仅预览」。', sequence: 1, final: true });
+  await sleep(100);
+  add('bubble-text', petApp.status().snapshot.bubble?.text === '先给结论：选「仅预览」。', String(petApp.status().snapshot.bubble?.text));
+
+  send(`${turn}-3`, 'playSound', { soundId: 'tap' });
+  send(`${turn}-3`, 'playSound', { soundId: 'tap' });
+  send(`${turn}-4`, 'playAction', { name: 'nod' });
+  await sleep(250);
+  const soundEvents = petApp.diagnostics.events.filter((event) => event.type === 'soundPlayed');
+  const duplicate = petApp.diagnostics.events.filter(
+    (event) => event.type === 'failed' && event.code === 'duplicate_command',
+  );
+  add('sound-once', soundEvents.length === 1, `soundPlayed=${soundEvents.length} duplicate=${duplicate.length}`);
+
+  const switched = petApp.switchSkin('xiaomu-test-b');
+  await sleep(500);
+  add(
+    'skin-switch',
+    switched.snapshot.skinId === 'xiaomu-test-b' && !switched.capabilities.actions.includes('nod'),
+    `skin=${switched.snapshot.skinId} actions=${switched.capabilities.actions.join(',')}`,
+  );
+  const imageB = await pet.capturePage();
+  const pngB = imageB.toPNG();
+  writeFileSync(path.join(outDir, 'pet-b.png'), pngB);
+  add('skin-render-differs', pngA.length > 1000 && pngB.length > 1000 && !pngA.equals(pngB), `a=${pngA.length}B b=${pngB.length}B`);
+
+  // 缺动作回退：B 皮肤没有 nod
+  send(`${turn}-5`, 'playAction', { name: 'nod' });
+  await sleep(150);
+  const fallback = petApp.diagnostics.events.filter(
+    (event) => event.type === 'failed' && event.code === 'unsupported_action',
+  );
+  add('missing-action-fallback', fallback.length === 1, `unsupported_action=${fallback.length}`);
+
+  // 保存的位置失效后能找回（A01）
+  const recovered = await petApp.simulateLostWindow();
+  const recoveredBounds = pet.getBounds();
+  const visibleAgain = petApp.displayInfos().some(
+    (display) =>
+      recoveredBounds.x + recoveredBounds.width > display.workArea.x &&
+      recoveredBounds.x < display.workArea.x + display.workArea.width &&
+      recoveredBounds.y + recoveredBounds.height > display.workArea.y &&
+      recoveredBounds.y < display.workArea.y + display.workArea.height,
+  );
+  add(
+    'recover-offscreen',
+    visibleAgain && recovered.recovered,
+    `bounds=${JSON.stringify(recoveredBounds)} recovered=${recovered.recovered}`,
+  );
+
+  const settingsFile = path.join(userDataDir, 'settings.json');
+  let persisted = false;
+  if (existsSync(settingsFile)) {
+    try {
+      const raw = JSON.parse(readFileSync(settingsFile, 'utf8')) as { bounds?: { x: number; y: number } };
+      persisted = raw.bounds?.x === recoveredBounds.x && raw.bounds?.y === recoveredBounds.y;
+    } catch {
+      persisted = false;
+    }
+  }
+  add('settings-persisted', persisted, settingsFile);
+
+  // 截图源枚举（VIS-01 风险）：只记录尺寸，不保存图像内容（P2）
+  try {
+    const sources = await petApp.listCaptureSources();
+    const screens = sources.filter((source) => source.kind === 'screen');
+    add('capture-sources', screens.length >= 1, `screens=${screens.length} windows=${sources.length - screens.length}`);
+    if (screens[0]) {
+      const captured = await petApp.captureSource(screens[0].id);
+      add(
+        'capture-result',
+        captured.dataUrl.startsWith('data:image/png') && captured.width > 0,
+        `${captured.width}x${captured.height}`,
+      );
+    }
+  } catch (error) {
+    add('capture-sources', false, (error as Error).message);
+  }
+
+  petApp.openBubble();
+  await sleep(800);
+  add('bubble-window', !!petApp.windows.bubble && petApp.windows.bubble!.isVisible(), '对话面板已打开');
+  petApp.closeBubble();
+
+  // 平台样机窗口渲染（W-04 的界面入口）：只验证画出来了，不落盘（里面有用户窗口缩略图）。
+  petApp.openLab();
+  await sleep(1500);
+  const lab = petApp.windows.lab;
+  if (lab) {
+    const labImage = await lab.capturePage();
+    const labSize = labImage.getSize();
+    const labRatio = opaqueRatio({
+      pixels: labImage.toBitmap(),
+      width: labSize.width,
+      height: labSize.height,
+    });
+    add('lab-window-render', labRatio > 0.02, `opaqueRatio=${labRatio.toFixed(3)} ${labSize.width}x${labSize.height}`);
+    lab.close();
+  } else {
+    add('lab-window-render', false, '样机窗口未创建');
+  }
+
+  // 参考值：打开对话面板 + 样机并做过截图后的内存占用（不设门槛，仅记录）。
+  await sleep(2500);
+  const metrics = app.getAppMetrics();
+  const totalMB = metrics.reduce((sum, metric) => sum + metric.memory.workingSetSize, 0) / 1024;
+  add(
+    'memory-after-features',
+    true,
+    `${totalMB.toFixed(1)} MB / ${metrics.length} 个进程（已打开对话面板与样机，仅记录）`,
+  );
+
+  return finish(checks.every((check) => check.ok) ? 0 : 1);
+
+  function finish(code: number): number {
+    const report = {
+      generatedAt: now.toISOString(),
+      userDataDir,
+      passed: checks.every((check) => check.ok),
+      checks,
+      diagnostics: petApp.diagnostics,
+    };
+    writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
+    console.log(`[smoke] 证据目录：${path.relative(appRoot, outDir)}`);
+    console.log(`[smoke] ${report.passed ? 'PASSED' : 'FAILED'}`);
+    return code;
+  }
+}

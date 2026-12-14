@@ -1,0 +1,84 @@
+/**
+ * 本地设置（窗口位置、缩放、置顶、静音、暂停、当前外观）。
+ *
+ * 纯函数：把磁盘上任意 JSON 规范化为受约束的设置对象（缺字段补默认、非法值丢弃）。
+ * 设置文件由宿主维护，不允许出现凭据（凭据走系统凭据存储，见 ADR-0004）。
+ */
+import type { AppSettings, SavedBounds } from '../../shared/state.ts';
+
+export type { AppSettings, SavedBounds } from '../../shared/state.ts';
+
+export const SETTINGS_VERSION = 1;
+export const MIN_SCALE = 0.5;
+export const MAX_SCALE = 2;
+export const DEFAULT_SCALE = 1;
+
+const FORBIDDEN_KEYS = ['apiKey', 'token', 'secret', 'password', 'authorization'];
+
+export function defaultSettings(): AppSettings {
+  return {
+    version: SETTINGS_VERSION,
+    skinId: null,
+    scale: DEFAULT_SCALE,
+    alwaysOnTop: true,
+    muted: false,
+    paused: false,
+    bounds: null,
+    bubbleOpen: false,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+function parseBounds(value: unknown): SavedBounds | null {
+  if (!isRecord(value)) return null;
+  const { x, y, width, height } = value;
+  for (const n of [x, y, width, height]) {
+    if (typeof n !== 'number' || !Number.isFinite(n)) return null;
+  }
+  const w = width as number;
+  const h = height as number;
+  if (w <= 0 || h <= 0) return null;
+  return { x: Math.round(x as number), y: Math.round(y as number), width: Math.round(w), height: Math.round(h) };
+}
+
+/**
+ * 规范化设置。未知字段丢弃；出现凭据类字段时直接丢弃该字段并在返回值里标记，
+ * 避免有人误把密钥写进设置文件（ADR-0004 / 治理 P6）。
+ */
+export function sanitizeSettings(raw: unknown): { settings: AppSettings; droppedCredentialKeys: string[] } {
+  const base = defaultSettings();
+  if (!isRecord(raw)) return { settings: base, droppedCredentialKeys: [] };
+
+  const droppedCredentialKeys = Object.keys(raw).filter((key) =>
+    FORBIDDEN_KEYS.some((forbidden) => key.toLowerCase().includes(forbidden.toLowerCase())),
+  );
+
+  const settings: AppSettings = {
+    version: SETTINGS_VERSION,
+    skinId: typeof raw.skinId === 'string' && raw.skinId.length > 0 ? raw.skinId : null,
+    scale: clampNumber(raw.scale, MIN_SCALE, MAX_SCALE, DEFAULT_SCALE),
+    alwaysOnTop: typeof raw.alwaysOnTop === 'boolean' ? raw.alwaysOnTop : base.alwaysOnTop,
+    muted: typeof raw.muted === 'boolean' ? raw.muted : base.muted,
+    paused: typeof raw.paused === 'boolean' ? raw.paused : base.paused,
+    bounds: parseBounds(raw.bounds),
+    bubbleOpen: typeof raw.bubbleOpen === 'boolean' ? raw.bubbleOpen : base.bubbleOpen,
+  };
+  return { settings, droppedCredentialKeys };
+}
+
+/** 窗口尺寸 = 皮肤帧尺寸 × 缩放，四舍五入并限制在合理范围内。 */
+export function windowSize(frame: { width: number; height: number }, scale: number): { width: number; height: number } {
+  const safeScale = clampNumber(scale, MIN_SCALE, MAX_SCALE, DEFAULT_SCALE);
+  return {
+    width: Math.max(1, Math.round(frame.width * safeScale)),
+    height: Math.max(1, Math.round(frame.height * safeScale)),
+  };
+}
