@@ -78,7 +78,7 @@ const api: XiaomuApi = {
     open: () => ipcRenderer.invoke(IPC.captureOpen) as Promise<{ ok: boolean; error?: string }>,
     listSources: () => ipcRenderer.invoke(IPC.captureListSources),
     take: (sourceId) => ipcRenderer.invoke(IPC.captureTake, sourceId),
-    confirm: () => ipcRenderer.invoke(IPC.captureConfirm) as Promise<HostStatus>,
+    confirm: (input) => ipcRenderer.invoke(IPC.captureConfirm, input) as Promise<HostStatus>,
     cancel: () => ipcRenderer.invoke(IPC.captureCancel) as Promise<void>,
   },
   settings: {

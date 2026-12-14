@@ -116,7 +116,7 @@ export interface MockSpeechToTextOptions {
 export class MockSpeechToText implements SpeechToText {
   readonly id: string;
   private options: MockSpeechToTextOptions;
-  private readonly defaultText = '（模拟转写）看看这个页面上应该选哪个导出选项？';
+  private readonly defaultText = '（模拟转写）这个导出选项应该怎么选？';
 
   constructor(options: MockSpeechToTextOptions = {}) {
     this.options = options;

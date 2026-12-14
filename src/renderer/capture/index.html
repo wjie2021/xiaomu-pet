@@ -162,6 +162,29 @@
         opacity: 0.45;
         cursor: not-allowed;
       }
+      #preview-wrap {
+        position: relative;
+        display: inline-block;
+        max-width: 100%;
+      }
+      #preview-wrap img {
+        display: block;
+        max-width: 100%;
+        max-height: 56vh;
+        border-radius: 8px;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      #crop-box {
+        position: absolute;
+        border: 2px dashed #f5c451;
+        background: rgba(245, 196, 81, 0.14);
+        pointer-events: none;
+        box-sizing: border-box;
+      }
+      #crop-hint {
+        min-height: 16px;
+      }
       .error {
         color: #e57373;
         font-size: 12px;
@@ -181,14 +204,19 @@
       </section>
       <section class="preview">
         <div class="empty" id="empty">从左侧选一个显示器或窗口，截图会先出现在这里。</div>
-        <img id="preview-img" alt="截图预览" hidden />
+        <div id="preview-wrap">
+          <img id="preview-img" alt="截图预览" hidden />
+          <div id="crop-box" hidden></div>
+        </div>
         <div class="meta" id="preview-meta"></div>
+        <div class="meta" id="crop-hint" hidden>在预览上拖动可只发送一块区域；不选择则发送整张。</div>
         <div class="warn">截图可能包含敏感信息：请确认预览里没有密钥、聊天记录或他人隐私。</div>
         <div class="error" id="error"></div>
       </section>
     </main>
     <footer>
-      <button class="primary" id="confirm" disabled>确认使用这张截图</button>
+      <button class="primary" id="crop-confirm" disabled>使用裁剪区域</button>
+      <button class="primary" id="confirm" disabled>使用整张截图</button>
       <button id="cancel">取消（不发送）</button>
       <span class="meta" id="destination"></span>
     </footer>

@@ -158,7 +158,14 @@ export interface XiaomuApi {
   };
   voice: {
     /** 提交一段录音（ArrayBuffer 走 IPC 结构化克隆）；主进程转写后作为一轮问题提交。 */
-    submitClip(data: ArrayBuffer, mime: string): Promise<{ ok: boolean; reason?: string; message?: string; text?: string }>;
+    submitClip(data: ArrayBuffer, mime: string): Promise<{
+      ok: boolean;
+      reason?: string;
+      message?: string;
+      text?: string;
+      /** 识别为「看屏幕」意图：已打开预览，不自动发送（AUD-01）。 */
+      screenRequest?: boolean;
+    }>;
     /** 取播报音频（只在内存里，按 audioRef 一次性使用）。 */
     getAudio(audioRef: string): Promise<{ dataUrl: string; mime: string } | null>;
     stop(): Promise<HostStatus>;
@@ -210,8 +217,8 @@ export interface XiaomuApi {
     listSources(): Promise<CaptureSourceInfo[]>;
     /** 捕获所选来源到内存并返回预览（不发送、不落盘）。 */
     take(sourceId: string): Promise<CapturePreview>;
-    /** 确认使用这张截图（挂到对话输入上等待发送）。 */
-    confirm(): Promise<HostStatus>;
+    /** 确认使用这张截图；可带用户裁剪后的 PNG（区域裁剪，VIS-01）。 */
+    confirm(input?: { dataUrl: string; width: number; height: number }): Promise<HostStatus>;
     /** 取消并丢弃预览。 */
     cancel(): Promise<void>;
   };

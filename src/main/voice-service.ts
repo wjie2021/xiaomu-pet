@@ -30,7 +30,15 @@ export interface VoiceServiceOptions {
   transcribeTimeoutMs?: number;
   /** 分句播报的最大句数（CHAR-01 按表达风格调整长度）。 */
   maxSentences?: () => number;
+  /** 语音说「帮我看看…」时打开截图预览（AUD-01 语音触发看屏幕）；不自动发送。 */
+  onScreenIntent?: () => { ok: boolean; error?: string };
+  /** 测试替身：直接给出转写文本（模拟服务下用于冒烟）。 */
+  transcriptOverride?: () => string | null;
 }
+
+/** 语音意图：看屏幕（只打开预览，等待用户确认来源与裁剪）。 */
+export const SCREEN_INTENT_PATTERN =
+  /(帮我)?(看看|看一下|看下|看屏幕|看一眼|这个页面|这个界面|屏幕上|这是什么页面|长什么样)/;
 
 export type VoiceCancelReason = 'user' | 'pause' | 'mute' | 'new-turn' | 'shutdown' | 'lock';
 
@@ -44,6 +52,8 @@ export interface TranscriptResult {
   reason?: string;
   message?: string;
   text?: string;
+  /** 识别为「看屏幕」意图：已打开预览，不自动发送。 */
+  screenRequest?: boolean;
 }
 
 export class VoiceService {
@@ -58,6 +68,8 @@ export class VoiceService {
   private readonly sentenceWaitMs: number;
   private readonly transcribeTimeoutMs: number;
   private readonly maxSentences: () => number;
+  private readonly onScreenIntent: (() => { ok: boolean; error?: string }) | null;
+  private readonly transcriptOverride: (() => string | null) | null;
 
   private queue: string[] = [];
   private current: CurrentSentence | null = null;
@@ -83,6 +95,8 @@ export class VoiceService {
     this.sentenceWaitMs = options.sentenceWaitMs ?? 4_000;
     this.transcribeTimeoutMs = options.transcribeTimeoutMs ?? 10_000;
     this.maxSentences = options.maxSentences ?? (() => 6);
+    this.onScreenIntent = options.onScreenIntent ?? null;
+    this.transcriptOverride = options.transcriptOverride ?? null;
   }
 
   // ------------------------------------------------------------------ 转写
@@ -101,12 +115,28 @@ export class VoiceService {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.transcribeTimeoutMs);
     try {
-      const result = await this.stt.transcribe(clip, { signal: controller.signal });
+      const override = this.transcriptOverride?.() ?? null;
+      const result = override
+        ? { text: override, usage: {} }
+        : await this.stt.transcribe(clip, { signal: controller.signal });
       const text = result.text.trim();
       if (!text) return { ok: false, reason: 'no_speech', message: '没有识别到文字' };
       this.transcribed += 1;
       // 只记录长度，不记录转写文本（治理 P3）。
       this.logger.info('voice.transcribed', { chars: text.length, modelId: this.stt.id });
+      // AUD-01：语音说「帮我看看…」→ 打开截图预览并等待确认，不自动发送。
+      if (SCREEN_INTENT_PATTERN.test(text)) {
+        const opened = this.onScreenIntent?.() ?? { ok: false, error: '看屏幕暂不可用' };
+        this.lastError = opened.ok ? null : opened.error ?? null;
+        this.logger.info('voice.screen_intent', { opened: opened.ok });
+        this.onStatusChanged();
+        return {
+          ok: true,
+          text,
+          screenRequest: true,
+          ...(opened.ok ? {} : { message: opened.error ?? '看屏幕暂不可用' }),
+        };
+      }
       const sent = this.conversation.send(text);
       this.lastError = null;
       this.onStatusChanged();

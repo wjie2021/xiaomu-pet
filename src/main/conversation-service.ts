@@ -320,6 +320,12 @@ export class ConversationService {
     return cleared;
   }
 
+  /** 宿主追加一条系统提示（例如语音触发了看屏幕预览）。 */
+  addSystemNote(text: string): void {
+    this.pushTranscript({ role: 'system', text, turnId: 'system', final: true });
+    this.onStatusChanged();
+  }
+
   setMemoryEnabled(enabled: boolean): void {    this.memory.setEnabled(enabled);
     if (!enabled) {
       this.pendingProposal = null;

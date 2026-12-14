@@ -43,6 +43,7 @@ import {
   type Rect,
 } from '../core/host/position.ts';
 import { windowSize } from '../core/host/settings.ts';
+import { isReasonableCroppedImage } from '../core/pet/crop.ts';
 import type { ValidatedSkin, SkinLibraryEntry } from '../shared/skin.ts';
 import { PetService } from './pet-service.ts';
 import { SettingsStore } from './settings-store.ts';
@@ -105,6 +106,9 @@ export class PetApp {
 
   /** 截图预览：确认前只在内存里，取消即丢弃（PRD §6）。 */
   private pendingPreview: (CapturePreview & { mime: string }) | null = null;
+
+  /** 冒烟替身：直接给定转写文本（模拟服务下验证语音意图，不依赖真实 STT）。 */
+  private voiceTextOverride: string | null = null;
 
   private ignoreMouse = true;
   private dragState: DragState | null = null;
@@ -178,6 +182,8 @@ export class PetApp {
       muted: () => this.store.get().muted,
       paused: () => this.store.get().paused,
       maxSentences: () => (this.store.get().personaStyle === 'warm' ? 5 : 3),
+      onScreenIntent: () => this.openCapture(),
+      transcriptOverride: () => this.voiceTextOverride,
       onStatusChanged: () => {
         if (this.readyForBroadcast) this.broadcast();
       },
@@ -899,8 +905,22 @@ export class PetApp {
   }
 
   /** 冒烟/联调：提交一段录音（ArrayBuffer）走与麦克风相同的转写链路。 */
-  async submitVoiceClip(data: ArrayBuffer, mime = 'audio/wav'): Promise<{ ok: boolean; reason?: string; message?: string; text?: string }> {
-    return this.voice?.handleClip({ data, mime }) ?? { ok: false, reason: 'unavailable' };
+  async submitVoiceClip(
+    data: ArrayBuffer,
+    mime = 'audio/wav',
+  ): Promise<{ ok: boolean; reason?: string; message?: string; text?: string; screenRequest?: boolean }> {
+    const result = (await this.voice?.handleClip({ data, mime })) ?? { ok: false, reason: 'unavailable' };
+    if (result.screenRequest) {
+      this.conversation?.addSystemNote(
+        '已识别为「看屏幕」：请选择来源、预览并确认；截图只随下一条消息发送一次。',
+      );
+    }
+    return result;
+  }
+
+  /** 冒烟：设置/清除转写替身（只影响模拟服务下的测试路径）。 */
+  setVoiceTextOverride(text: string | null): void {
+    this.voiceTextOverride = text;
   }
 
   /** 冒烟：生成一段模拟录音（PCM16 WAV）。 */
@@ -1209,17 +1229,31 @@ export class PetApp {
   }
 
   /** 确认使用这张截图：挂到对话输入上，等待随下一条消息发送。 */
-  confirmCapture(): HostStatus {
+  confirmCapture(input?: { dataUrl?: string; width?: number; height?: number }): HostStatus {
     const preview = this.pendingPreview;
     if (!preview) throw new Error('没有待确认的截图');
+    let dataUrl = preview.dataUrl;
+    let mime = preview.mime;
+    let width = preview.width;
+    let height = preview.height;
+    if (input?.dataUrl) {
+      // 用户裁剪后的 PNG：只接受 data:image/png，尺寸与体积都要在安全范围内（VIS-01）。
+      if (!input.dataUrl.startsWith('data:image/png;base64,')) throw new Error('裁剪图像格式不支持');
+      if (input.dataUrl.length > 12_000_000) throw new Error('裁剪图像过大');
+      if (!isReasonableCroppedImage(input.width ?? 0, input.height ?? 0)) throw new Error('裁剪尺寸不合法');
+      dataUrl = input.dataUrl;
+      mime = 'image/png';
+      width = input.width!;
+      height = input.height!;
+    }
     this.pendingPreview = null;
     this.conversation?.setPendingImage({
-      dataUrl: preview.dataUrl,
-      mime: preview.mime,
+      dataUrl,
+      mime,
       capturedAt: preview.capturedAt,
-      sourceLabel: preview.sourceLabel,
-      width: preview.width,
-      height: preview.height,
+      sourceLabel: width === preview.width && height === preview.height ? preview.sourceLabel : `${preview.sourceLabel}（裁剪 ${width}×${height}）`,
+      width,
+      height,
     });
     if (this.captureWin && !this.captureWin.isDestroyed()) this.captureWin.close();
     this.openBubble();
@@ -1355,7 +1389,9 @@ export class PetApp {
     ipcMain.handle(IPC.captureOpen, () => this.openCapture());
     ipcMain.handle(IPC.captureListSources, () => this.listChatCaptureSources());
     ipcMain.handle(IPC.captureTake, (_event, sourceId: string) => this.takeCapture(String(sourceId)));
-    ipcMain.handle(IPC.captureConfirm, () => this.confirmCapture());
+    ipcMain.handle(IPC.captureConfirm, (_event, input?: { dataUrl?: string; width?: number; height?: number }) =>
+      this.confirmCapture(input),
+    );
     ipcMain.handle(IPC.captureCancel, () => this.cancelCapture());
     ipcMain.handle(IPC.voiceSubmitClip, (_event, data: ArrayBuffer, mime: string) =>
       this.submitVoiceClip(data, typeof mime === 'string' && mime.length > 0 ? mime : 'audio/webm'),

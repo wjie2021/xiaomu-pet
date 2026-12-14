@@ -276,6 +276,15 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
       `contextTurns=${afterNew.contextTurns}`,
     );
 
+    // PM 评审：宠物 + 对话面板（不含样机）的常驻内存基线，仅记录，用作新优化目标的起点
+    const panelMetrics = app.getAppMetrics();
+    const panelMB = panelMetrics.reduce((sum, metric) => sum + metric.memory.workingSetSize, 0) / 1024;
+    add(
+      'memory-with-panel',
+      panelMB > 0,
+      `${panelMB.toFixed(1)} MB / ${panelMetrics.length} 个进程（宠物+对话面板，PM 新目标 ≤350MB）`,
+    );
+
     // W-12 / A04：截图选择与预览确认（来源枚举、排除自己、预览、确认/取消）
     const opened = petApp.openCapture();
     await sleep(600);
@@ -298,6 +307,35 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
     // 取消路径：确认前取消不得留下任何待发送截图
     petApp.cancelCapture();
     add('capture-cancel', !petApp.diagnostics.pendingCapture && !petApp.diagnostics.chatPendingImage, '取消后无待发送截图');
+
+    // VIS-01 区域裁剪：确认时可以带裁剪后的 PNG（尺寸受安全上限约束）
+    await petApp.takeCapture(screens[0]!.id);
+    const cropped = petApp.confirmCapture({
+      dataUrl:
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      width: 64,
+      height: 40,
+    });
+    add(
+      'capture-crop',
+      cropped.chat.pendingImage?.width === 64 &&
+        cropped.chat.pendingImage?.height === 40 &&
+        (cropped.chat.pendingImage?.sourceLabel ?? '').includes('裁剪'),
+      `pending=${cropped.chat.pendingImage?.width ?? 0}x${cropped.chat.pendingImage?.height ?? 0}`,
+    );
+    conversation.clearPendingImage('user');
+    add(
+      'capture-crop-invalid-rejected',
+      (() => {
+        try {
+          petApp.confirmCapture({ dataUrl: 'data:image/jpeg;base64,AA==', width: 10, height: 10 });
+          return false;
+        } catch {
+          return true;
+        }
+      })(),
+      '非 PNG 的裁剪载荷被拒绝',
+    );
 
     // 确认路径：确认后挂到对话输入，随下一条消息发送一次
     await petApp.takeCapture(screens[0]!.id);
@@ -521,6 +559,21 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
 
     // W-19：语音日志不得包含转写文本或音频数据
     const voiceLogText = readFileSync(petApp.diagnostics.logFile, 'utf8');
+    // AUD-01：语音说「帮我看看这个页面」→ 打开截图预览并等待确认，不自动提问
+    petApp.setVoiceTextOverride('小沐帮我看看这个页面是什么意思');
+    const screenIntent = await petApp.submitVoiceClip(petApp.sampleVoiceClip(150), 'audio/wav');
+    add(
+      'voice-screen-intent',
+      screenIntent.ok &&
+        screenIntent.screenRequest === true &&
+        !!petApp.windows.capture &&
+        !conversation.status().active,
+      `ok=${screenIntent.ok} screenRequest=${screenIntent.screenRequest ?? false}`,
+    );
+    petApp.setVoiceTextOverride(null);
+    petApp.cancelCapture();
+    await sleep(200);
+
     add(
       'voice-log-no-content',
       !voiceLogText.includes('模拟转写') && !voiceLogText.includes('data:audio') && voiceLogText.includes('voice.transcribed'),

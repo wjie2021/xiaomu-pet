@@ -369,6 +369,8 @@ async function startRecording(): Promise<void> {
       const buffer = await blob.arrayBuffer();
       const result = await api.voice.submitClip(buffer, blob.type || 'audio/webm');
       if (!result.ok) setNote(`语音未发送：${result.message ?? result.reason ?? '未知原因'}（仍可打字）`, true);
+      else if (result.screenRequest)
+        setNote('已识别为「看屏幕」：请在预览窗口选择来源并确认；确认后再说想问什么，截图只随下一条消息发送一次。');
       else setNote(`已转写并发送：${result.text ?? ''}`);
     } catch (error) {
       setNote(`语音处理失败：${(error as Error).message}`, true);

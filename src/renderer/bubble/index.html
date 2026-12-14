@@ -153,7 +153,7 @@
       textarea {
         flex: 1;
         resize: none;
-        min-height: 42px;
+        min-height: 48px;
         max-height: 120px;
         background: var(--panel);
         color: var(--text);
@@ -357,11 +357,8 @@
   <body>
     <header>
       <span class="title">小沐</span>
-      <span class="chip" id="chip-model">模型</span>
-      <span class="chip" id="chip-paused">暂停</span>
-      <span class="chip" id="chip-muted">静音</span>
       <span class="spacer"></span>
-      <button id="settings-toggle" title="模型设置">⚙</button>
+      <button id="settings-toggle" title="设置（模型、语音、外观、记忆）">⚙</button>
       <button id="close" title="关闭面板（不结束会话）">×</button>
     </header>
 
@@ -379,7 +376,7 @@
         <button id="attachment-remove">移除截图</button>
       </div>
       <div class="row">
-        <textarea id="input" rows="1" placeholder="问点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <textarea id="input" rows="1" placeholder="和小沐说点什么…（Enter 发送）"></textarea>
         <button class="action" id="mic" title="按住说话：松手后转写并发送">🎤</button>
         <button class="action" id="capture" title="看屏幕（先预览再确认发送）">📷</button>
         <button class="action primary" id="send">发送</button>
@@ -389,12 +386,8 @@
         <button class="action" id="retry" hidden>重试</button>
         <button class="action" id="new-session">新会话</button>
         <button class="action" id="stop-speech" hidden>停止播报</button>
-        <button class="action" id="toggle-muted">静音</button>
-        <button class="action" id="toggle-paused">暂停</button>
-        <span class="meta-line" id="usage"></span>
       </div>
       <div id="note" class="meta-line"></div>
-      <div class="row"><span class="meta-line" id="voice-line"></span></div>
 
       <div id="memory-proposal" class="memory-card" hidden>
         <div class="meta-line">想记住这条吗？确认后才会保存，可以先修改内容：</div>
@@ -414,6 +407,17 @@
       </div>
 
       <div id="settings">
+        <div class="row">
+          <span class="chip" id="chip-model">模型</span>
+          <span class="chip" id="chip-paused">暂停</span>
+          <span class="chip" id="chip-muted">静音</span>
+          <span class="meta-line" id="usage"></span>
+        </div>
+        <div class="row"><span class="meta-line" id="voice-line"></span></div>
+        <div class="row">
+          <button class="action" id="toggle-muted">静音</button>
+          <button class="action" id="toggle-paused">暂停</button>
+        </div>
         <div class="hint" id="settings-hint"></div>
         <label for="base-url">服务地址（OpenAI 兼容，例如 https://api.example.com/v1）</label>
         <input id="base-url" placeholder="https://…/v1" spellcheck="false" />
