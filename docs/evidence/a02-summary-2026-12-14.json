@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-12-14T03:44:20.387Z",
+  "scenario": "A02 · 待机 → 思考 → 气泡 → 音效（重复 commandId）→ 气泡完成 → 点头 → 播报 → 停止 → 旧轮次隔离",
+  "skins": [
+    {
+      "skinId": "xiaomu-test-a",
+      "bubbleText": "先给结论：点右上角的「导出」，再选「仅预览」。",
+      "actionAtEnd": "idle",
+      "eventCount": 10,
+      "failures": [
+        "duplicate_command",
+        "stale_turn"
+      ]
+    },
+    {
+      "skinId": "xiaomu-test-b",
+      "bubbleText": "先给结论：点右上角的「导出」，再选「仅预览」。",
+      "actionAtEnd": "idle",
+      "eventCount": 11,
+      "failures": [
+        "audio_unavailable",
+        "duplicate_command",
+        "unsupported_action",
+        "stale_turn"
+      ]
+    }
+  ],
+  "problems": [],
+  "passed": true
+}
