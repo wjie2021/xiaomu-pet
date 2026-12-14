@@ -73,6 +73,19 @@ test('MEM-03 全局关闭后既不读取也不新增', () => {
   reject('disabled', () => s.propose('preference', '新的偏好'));
 });
 
+test('MEM-02 冲突检测：同类相似内容可替换，不同类型不算冲突', () => {
+  const s = store();
+  const oldEntry = s.add({ kind: 'preference', content: '以后回答先给结论' });
+  const conflict = s.findConflict('preference', '以后回答先给结论，再给理由');
+  assert.equal(conflict?.id, oldEntry.id, '一方包含另一方视为冲突');
+
+  const similar = s.findConflict('preference', '回答先给结论再补充理由');
+  assert.equal(similar?.id, oldEntry.id, '关键词重叠也视为冲突');
+
+  assert.equal(s.findConflict('goal', '以后回答先给结论'), null, '不同类型不替换');
+  assert.equal(s.findConflict('preference', '喜欢深色主题'), null, '不相关内容不算冲突');
+});
+
 test('MEM-03 更新 / 停用 / 删除 / 清空', () => {
   const s = store();
   const entry = s.add({ kind: 'preference', content: '先给结论' });

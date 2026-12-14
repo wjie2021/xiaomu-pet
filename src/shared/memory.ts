@@ -32,6 +32,8 @@ export interface MemoryProposal {
   content: string;
   /** 触发这句话的来源（只存用户原话的短标签，不存整句上下文）。 */
   hint?: string;
+  /** 与已有记忆冲突时，确认后替换旧条目（展示前后差异，MEM-02）。 */
+  replaces?: { id: string; content: string };
 }
 
 export interface MemoryStatus {

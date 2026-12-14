@@ -231,10 +231,13 @@ test('上下文预算：超过轮数上限时丢弃最早轮次并标注省略',
 
   const messages = h.session.debugMessages('新问题');
   assert.equal(messages[0]?.role, 'system');
-  assert.equal(messages[1]?.role, 'system');
-  assert.match(messages[1]?.content ?? '', /已省略更早的 1 轮/);
+  assert.ok(messages.some((message) => message.role === 'system' && /已省略更早的/.test(message.content)));
+  const summaryMessage = messages.find((message) => message.content.startsWith('（更早对话摘要：'));
+  assert.ok(summaryMessage, '被裁掉的更早内容应进入摘要');
+  assert.match(summaryMessage.content, /问题1/, '摘要包含更早的用户短句');
   assert.equal(messages.at(-1)?.content, '新问题');
-  assert.equal(JSON.stringify(messages).includes('问题1'), false, '最早一轮不应再进入请求');
+  // 摘要只保留用户短句，不保留最早一轮的完整回答
+  assert.equal(JSON.stringify(messages).includes('回答1'), false, '最早一轮的完整回答不再进入请求');
 });
 
 test('上下文预算：字符上限同样生效', async () => {

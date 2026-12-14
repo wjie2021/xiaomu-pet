@@ -114,6 +114,14 @@ function renderMemory(next: HostStatus): void {
     lastProposalSignature = signature;
     ($('memory-proposal-content') as HTMLTextAreaElement).value = proposal.content;
     ($('memory-proposal-kind') as HTMLSelectElement).value = proposal.kind;
+    const replaceHint = $('memory-replace');
+    if (proposal.replaces) {
+      replaceHint.hidden = false;
+      replaceHint.textContent = `将替换旧记忆：「${proposal.replaces.content}」`;
+    } else {
+      replaceHint.hidden = true;
+      replaceHint.textContent = '';
+    }
     $('memory-error').textContent = '';
   }
   if (!proposal) lastProposalSignature = '';

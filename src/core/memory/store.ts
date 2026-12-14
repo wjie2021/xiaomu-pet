@@ -80,6 +80,31 @@ export class MemoryStore {
     };
   }
 
+  /**
+   * 查找与候选内容冲突的已有记忆（同类、关键词重叠或一方包含另一方）。
+   * 确认替换时展示前后差异（MEM-02 冲突处理）。
+   */
+  findConflict(kind: string, content: string): MemoryEntry | null {
+    const normalizedKind = (MEMORY_KINDS as readonly string[]).includes(kind) ? (kind as MemoryKind) : 'fact';
+    const candidate = normalizeContent(content);
+    if (!candidate) return null;
+    const candidateTokens = new Set(tokenize(candidate).filter((token) => token.length >= 2));
+    for (const entry of this.entries) {
+      if (!entry.enabled || entry.kind !== normalizedKind) continue;
+      const existing = normalizeContent(entry.content);
+      if (!existing) continue;
+      if (existing.includes(candidate) || candidate.includes(existing)) return { ...entry };
+      const existingTokens = new Set(tokenize(existing).filter((token) => token.length >= 2));
+      if (candidateTokens.size === 0 || existingTokens.size === 0) continue;
+      let overlap = 0;
+      for (const token of candidateTokens) if (existingTokens.has(token)) overlap += 1;
+      const union = candidateTokens.size + existingTokens.size - overlap;
+      // 0.4 的阈值：中文二元组对短句足够敏感；误判只会多展示一次「替换确认」，由用户决定。
+      if (union > 0 && overlap / union >= 0.4) return { ...entry };
+    }
+    return null;
+  }
+
   /** 用户确认后写入。 */
   add(proposal: MemoryProposal): MemoryEntry {
     const validated = this.propose(proposal.kind, proposal.content, proposal.hint);

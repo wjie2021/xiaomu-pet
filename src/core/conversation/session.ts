@@ -79,6 +79,8 @@ export interface SessionStatus {
   visionSummary: VisionSummary | null;
   /** 最近一次实际请求的形状（不含正文），供诊断与 A12 载荷检查。 */
   lastRequest: { hasImage: boolean; messageCount: number; systemCount: number; memoryCount: number } | null;
+  /** 被预算裁掉的更早对话摘要（只保留用户侧短句，便于验证 A09）。 */
+  contextSummary: string;
 }
 
 export interface ConversationSessionOptions {
@@ -125,6 +127,7 @@ export class ConversationSession {
   private lastTurnHadImage = false;
   private lastMemoryNotes: string[] = [];
   private visionSummary: VisionSummary | null = null;
+  private summaryText = '';
   private lastRequest: { hasImage: boolean; messageCount: number; systemCount: number; memoryCount: number } | null = null;
   private lastActivityAt = 0;
   private disposed = false;
@@ -165,6 +168,7 @@ export class ConversationSession {
       lastTurnHadImage: this.lastTurnHadImage,
       visionSummary: this.visionSummary ? { ...this.visionSummary } : null,
       lastRequest: this.lastRequest ? { ...this.lastRequest } : null,
+      contextSummary: this.summaryText,
     };
   }
 
@@ -276,6 +280,12 @@ export class ConversationSession {
 
   private buildTurnMessages(userText: string, image?: ChatImage, memoryNotes: string[] = []): ChatMessage[] {
     const extraSystem: ChatMessage[] = [];
+    if (this.summaryText) {
+      extraSystem.push({
+        role: 'system',
+        content: `（更早对话摘要：${this.summaryText}。若与最近指令冲突，以最近指令为准。）`,
+      });
+    }
     if (memoryNotes.length > 0) {
       extraSystem.push({
         role: 'system',
@@ -442,7 +452,8 @@ export class ConversationSession {
   private trimContext(): void {
     let userTurns = this.context.filter((message) => message.role === 'user').length;
     while (userTurns > this.config.maxContextTurns && this.context.length >= 2) {
-      this.context.splice(0, 2);
+      const [first] = this.context.splice(0, 2);
+      this.rememberOmitted(first?.role === 'user' ? first.content : '');
       this.omittedTurns += 1;
       userTurns -= 1;
     }
@@ -450,8 +461,25 @@ export class ConversationSession {
     while (chars > this.config.maxContextChars && this.context.length >= 2) {
       const [first, second] = this.context.splice(0, 2);
       chars -= (first?.content.length ?? 0) + (second?.content.length ?? 0);
+      this.rememberOmitted(first?.role === 'user' ? first.content : '');
       this.omittedTurns += 1;
     }
+  }
+
+  /** 把被裁掉的用户短句并进摘要，保证「更早的目标/更正」不会完全丢失（MEM-01）。 */
+  private rememberOmitted(userText: string): void {
+    if (!userText) return;
+    const snippet = userText.replace(/\s+/g, ' ').slice(0, 80);
+    this.summaryText = this.summaryText ? `${this.summaryText}；${snippet}` : snippet;
+    if (this.summaryText.length > 400) this.summaryText = this.summaryText.slice(-400);
+  }
+
+  /** 测试/宿主触发空闲到期（生产由定时器按 30 分钟判断）。 */
+  expireIdleNow(): boolean {
+    if (this.current) return false;
+    if (this.context.length === 0 && this.omittedTurns === 0 && !this.summaryText) return false;
+    this.clearContext('idle-expiry');
+    return true;
   }
 
   /** 记忆被删除/清空后调用：短期上下文失效，避免继续引用旧记忆（MEM-03）。 */
@@ -462,6 +490,7 @@ export class ConversationSession {
   private clearContext(reason: 'new-session' | 'idle-expiry' | 'memory-changed'): void {
     this.context = [];
     this.omittedTurns = 0;
+    this.summaryText = '';
     this.visionSummary = null;
     this.lastActivityAt = this.now();
     this.emit({ type: 'contextCleared', reason });

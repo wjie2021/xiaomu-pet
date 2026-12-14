@@ -174,14 +174,23 @@ export class ConversationService {
     const extracted = extractRememberRequest(userText);
     if (!extracted) return;
     try {
-      this.pendingProposal = this.memory.propose(extracted.kind, extracted.content, userText.slice(0, 40));
+      const conflict = this.memory.findConflict(extracted.kind, extracted.content);
+      this.pendingProposal = {
+        ...this.memory.propose(extracted.kind, extracted.content, userText.slice(0, 40)),
+        ...(conflict ? { replaces: { id: conflict.id, content: conflict.content } } : {}),
+      };
       this.pushTranscript({
         role: 'system',
-        text: `想记住这条吗？确认后才会保存：「${this.pendingProposal.content}」（可以先修改内容）。`,
+        text: conflict
+          ? `要替换旧记忆吗？确认后会把「${conflict.content}」改为「${this.pendingProposal.content}」。`
+          : `想记住这条吗？确认后才会保存：「${this.pendingProposal.content}」（可以先修改内容）。`,
         turnId: 'memory',
         final: true,
       });
-      this.logger.info('memory.proposed', { kind: this.pendingProposal.kind });
+      this.logger.info('memory.proposed', {
+        kind: this.pendingProposal.kind,
+        replaced: conflict !== null,
+      });
     } catch (error) {
       const message = error instanceof MemoryValidationError ? error.message : '这条内容无法保存为记忆';
       this.pendingProposal = null;
@@ -214,11 +223,21 @@ export class ConversationService {
       const kind = (MEMORY_KINDS as readonly string[]).includes(input.kind)
         ? (input.kind as MemoryKind)
         : this.pendingProposal.kind;
+      const replaces = this.pendingProposal.replaces;
+      // 替换时先移除旧条目，保证「同一偏好只有一条」；失败会抛出，不会留下半截状态。
       const entry = this.memory.add({ kind, content: input.content, ...(this.pendingProposal.hint ? { hint: this.pendingProposal.hint } : {}) });
+      if (replaces) this.memory.remove(replaces.id);
       this.pendingProposal = null;
       this.onMemoryChanged();
-      this.pushTranscript({ role: 'system', text: `已保存记忆：${MEMORY_KIND_LABEL[entry.kind]}：${entry.content}`, turnId: 'memory', final: true });
-      this.logger.info('memory.confirmed', { kind: entry.kind });
+      this.pushTranscript({
+        role: 'system',
+        text: replaces
+          ? `已替换记忆：「${replaces.content}」→「${entry.content}」`
+          : `已保存记忆：${MEMORY_KIND_LABEL[entry.kind]}：${entry.content}`,
+        turnId: 'memory',
+        final: true,
+      });
+      this.logger.info('memory.confirmed', { kind: entry.kind, replaced: replaces !== undefined });
       this.onStatusChanged();
       return { ok: true };
     } catch (error) {
@@ -285,8 +304,22 @@ export class ConversationService {
     }
   }
 
-  setMemoryEnabled(enabled: boolean): void {
-    this.memory.setEnabled(enabled);
+  /** 宿主/测试触发空闲到期（生产由 30 分钟定时器判断）。 */
+  expireIdleNow(): boolean {
+    const cleared = this.session.expireIdleNow();
+    if (cleared) {
+      this.pushTranscript({
+        role: 'system',
+        text: '30 分钟没有互动：短期上下文已自动清空。',
+        turnId: 'system',
+        final: true,
+      });
+      this.onStatusChanged();
+    }
+    return cleared;
+  }
+
+  setMemoryEnabled(enabled: boolean): void {    this.memory.setEnabled(enabled);
     if (!enabled) {
       this.pendingProposal = null;
       this.session.clearForMemoryChange();
@@ -421,6 +454,7 @@ export class ConversationService {
       canRetry: session.canRetry,
       tokenBudget: settings.tokenBudget,
       today: this.usage.today(),
+      contextSummary: session.contextSummary,
       pendingImage: this.pendingImage
         ? {
             capturedAt: this.pendingImage.capturedAt,

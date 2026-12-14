@@ -63,6 +63,8 @@ export interface ChatStatus {
   lastVisionSummary: { capturedAt: string; sourceLabel: string; text: string } | null;
   /** 最近一次请求形状（供诊断与 A12 载荷检查，不含正文）。 */
   lastRequest: { hasImage: boolean; messageCount: number; systemCount: number; memoryCount: number } | null;
+  /** 被上下文预算裁掉的更早对话摘要（只含用户短句）。 */
+  contextSummary: string;
   transcript: TranscriptEntry[];
 }
 
@@ -111,6 +113,7 @@ export function createEmptyChatStatus(): ChatStatus {
     pendingImage: null,
     lastVisionSummary: null,
     lastRequest: null,
+    contextSummary: '',
     transcript: [],
   };
 }

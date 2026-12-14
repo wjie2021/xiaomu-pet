@@ -581,6 +581,68 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
     petApp.setMemoryEnabledGlobal(true);
     petApp.clearMemories();
 
+    // A09：连续多轮后触发摘要；中途更正后最新指令进入请求
+    for (let round = 1; round <= 9; round += 1) {
+      conversation.send(`第 ${round} 轮：临时目标 A${round}`);
+      await waitFor(() => !conversation.status().active, 8000);
+    }
+    conversation.send('更正：目标改成 B 方案');
+    await waitFor(() => !conversation.status().active, 8000);
+    const a09Status = conversation.status();
+    add(
+      'a09-correction-summary',
+      a09Status.contextSummary.length > 0 && a09Status.contextSummary.includes('临时目标'),
+      `摘要=${a09Status.contextSummary.slice(0, 28)}… 上下文轮数=${a09Status.contextTurns}`,
+    );
+
+    // A09：空闲到期清空并提示
+    const idleCleared = petApp.simulateIdleExpiry();
+    const idleStatus = conversation.status();
+    add(
+      'a09-idle-expiry',
+      idleCleared &&
+        idleStatus.contextTurns === 0 &&
+        idleStatus.transcript.some((entry) => entry.role === 'system' && entry.text.includes('30 分钟')),
+      `cleared=${idleCleared} contextTurns=${idleStatus.contextTurns}`,
+    );
+
+    // A10：重启路径能读回已确认记忆
+    conversation.send('记住：以后回答先给结论');
+    await waitFor(() => !conversation.status().active, 8000);
+    petApp.confirmMemory({ content: '以后回答先给结论', kind: 'preference' });
+    const reloaded = petApp.reloadMemoryFromDisk();
+    add(
+      'a10-restart-persist',
+      reloaded.entries === 1 && (reloaded.contents[0] ?? '').includes('先给结论'),
+      `entries=${reloaded.entries} content=${reloaded.contents[0] ?? ''}`,
+    );
+
+    // A10/MEM-02：冲突记忆确认时展示替换，确认后只保留新值
+    conversation.send('记住：以后回答先给结论，再给理由');
+    await waitFor(() => !conversation.status().active, 8000);
+    const conflictPending = petApp.status().memory.pending;
+    add(
+      'a10-conflict-replace',
+      !!conflictPending?.replaces && conflictPending.replaces.content.includes('先给结论'),
+      `replaces=${conflictPending?.replaces?.content ?? 'null'}`,
+    );
+    petApp.confirmMemory({ content: conflictPending?.content ?? '', kind: conflictPending?.kind ?? 'preference' });
+    const afterReplace = petApp.listMemories();
+    add(
+      'a10-replace-result',
+      afterReplace.length === 1 && afterReplace[0]!.content.includes('再给理由'),
+      `entries=${afterReplace.length} content=${afterReplace[0]?.content ?? ''}`,
+    );
+
+    // A11：删除后重启读回也应为空（删除传播到磁盘）
+    petApp.removeMemory(afterReplace[0]!.id);
+    const afterDeleteReload = petApp.reloadMemoryFromDisk();
+    add(
+      'a11-delete-not-recalled-after-restart',
+      afterDeleteReload.entries === 0 && petApp.listMemories().length === 0,
+      `disk entries=${afterDeleteReload.entries}`,
+    );
+
     // 语音面板截图（证据）：只有我们自己的 UI 与测试文本    petApp.openBubble();
     await sleep(700);
     if (petApp.windows.bubble) {

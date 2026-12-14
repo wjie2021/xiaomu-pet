@@ -255,6 +255,7 @@ export class PetApp {
     chatPendingImage: boolean;
     voice: VoiceStatus;
     memory: MemoryStatus;
+    memoryFile: string;
   } {
     return {
       ignoreMouse: this.ignoreMouse,
@@ -270,6 +271,7 @@ export class PetApp {
       chatPendingImage: this.conversation?.hasPendingImage() ?? false,
       voice: this.voiceStatus(),
       memory: this.memoryStatus(),
+      memoryFile: this.memoryRepository.filePath,
     };
   }
 
@@ -352,8 +354,21 @@ export class PetApp {
     return { ok };
   }
 
-  setMemoryEnabledGlobal(enabled: boolean): HostStatus {
-    this.conversation?.setMemoryEnabled(enabled);
+  /** 冒烟/测试：模拟 30 分钟空闲到期，清空短期上下文。 */
+  simulateIdleExpiry(): boolean {
+    const cleared = this.conversation?.expireIdleNow() ?? false;
+    this.broadcast();
+    return cleared;
+  }
+
+  /** 冒烟/测试：从磁盘重新读取记忆（等价于重启后的加载路径）。 */
+  reloadMemoryFromDisk(): { entries: number; contents: string[] } {
+    const state = this.memoryRepository.load();
+    const entries = Array.isArray(state?.entries) ? state!.entries : [];
+    return { entries: entries.length, contents: entries.map((entry) => entry.content) };
+  }
+
+  setMemoryEnabledGlobal(enabled: boolean): HostStatus {    this.conversation?.setMemoryEnabled(enabled);
     this.store.patch({ memoryEnabled: enabled });
     this.logger.info('memory.enabled_changed', { ok: enabled });
     this.memoryRepository.save(this.memoryStore.toJSON());
