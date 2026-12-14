@@ -80,7 +80,7 @@ SKIN_SPECS: tuple[SkinSpec, ...] = (
 )
 
 AUTHOR = "小沐团队（基于用户自有素材）"
-LICENSE = "用户自有项目素材，内部使用"
+LICENSE = "用户自有素材（已授权使用，可随项目分发）"
 
 FACES = {
     "open": "head.png",

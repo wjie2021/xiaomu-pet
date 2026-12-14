@@ -78,7 +78,7 @@ my-skin/
 
 - 想换发型 / 衣服：改 `scripts/gen_pixel_skin.py` 顶部的 `SKIN_SPECS`，每个变体选一组 hair / top / bottom 部件名后重新生成；发色与衣服颜色由 `assets/pixel-src/` 的原图决定，脚本不重着色，要改色需编辑对应素材 PNG；
 - 想换成自己的素材：按 `manifest.json` 的 9 个动作替换 `frames/` 即可，不需要改代码；
-- 素材说明：现有像素素材来自用户自有项目 `pixel-companion`，原始 PNG 为 DLP 加密（文件头 `%TSD-Header-###%`），已用官方工具按「申请解密 → 自我备案」流程解密到 `assets/pixel-src/`，**仅限内部使用、不得外发**；公开分发前请替换为可外发素材（[ADR-0014](decisions/ADR-0014-pixel-q-avatar.md)）。
+- 素材说明：现有像素素材来自用户**自有项目** `pixel-companion`，原始 PNG 被公司 DLP 加密（文件头 `%TSD-Header-###%`），已用官方工具按「申请解密 → 自我备案」流程解密到 `assets/pixel-src/`；用户确认素材可随项目分发（[ADR-0014](decisions/ADR-0014-pixel-q-avatar.md)）。
 
 ## 4. 在应用里导入
 

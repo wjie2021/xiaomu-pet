@@ -16,7 +16,7 @@ PRD §5 要求外观可自定义、SKIN-01 要求非开发者按示例制作并�
   "id": "xiaomu-test-a",
   "name": "测试外观 A",
   "author": "内部",
-  "license": "内部测试素材，不可再分发",
+  "license": "素材授权（按实际填写）",
   "preview": "preview.png",
   "frameSize": { "width": 192, "height": 192 },
   "anchor": { "x": 96, "y": 176 },

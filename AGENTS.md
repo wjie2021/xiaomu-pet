@@ -58,7 +58,7 @@
 - **评审结论**：PM 有条件通过技术交付、**暂不通过正式产品发布**；`1.0.0-rc.1` 为内部体验版，现处于 **RC2**（[评审记录](docs/reviews/pm-review-v1.0-rc.md)、[计划 §15](docs/development-plan.md)）。
 - RC2 已完成基础版：截图区域裁剪（W-31）、语音触发看屏幕（W-32）、面板首轮瘦身（技术信息移入设置，W-34）、面板内存基线（W-33）。
 - 生命行为系统基础版（W-35，ADR-0012）：`core/pet/life/` 本地状态机 + `rest/stretch/look` 动作；问候/休息/看过来/被拎起/深夜/勿扰静默；只走表现层命令，不调模型。
-- 默认形象：像素 Q 版 `skins/xiaomu-pixel`（W-37 完成，160×224、9 动作、8fps），另有 `xiaomu-pixel-bob` / `xiaomu-pixel-wavy` 两个发型变体；启动默认优先 `xiaomu-pixel`，其次 `xiaomu-human`，再其次第一个可用皮肤。素材来自用户自有项目 `pixel-companion`，经 DLP 官方工具「申请解密 → 自我备案」解密到 `assets/pixel-src/`，**仅内部使用、不得外发**（ADR-0014）；证据 `docs/evidence/pixel-skin-2026-12-14/`。W-36 人形外观为过渡版，现保留为备选。
+- 默认形象：像素 Q 版 `skins/xiaomu-pixel`（W-37 完成，160×224、9 动作、8fps），另有 `xiaomu-pixel-bob` / `xiaomu-pixel-wavy` 两个发型变体；启动默认优先 `xiaomu-pixel`，其次 `xiaomu-human`，再其次第一个可用皮肤。素材来自用户自有项目 `pixel-companion`（用户确认可随项目分发），经 DLP 官方工具「申请解密 → 自我备案」解密到 `assets/pixel-src/`（ADR-0014）；证据 `docs/evidence/pixel-skin-2026-12-14/`。W-36 人形外观为过渡版，现保留为备选。
 - 当前基线：138 测试 / 5 依赖规则 / 6 隐私规则 / 92 项冒烟；待机 ~288 MB、开面板 ~480 MB（PM 新目标 ≤350 MB 仍待优化）、短时 CPU 0.1%。
 - **P0（需凭据/人工）**：真实模型与语音体验验收（W-30）第一轮已通过文字/上下文/看图/错误降级（[记录](docs/acceptance-w30-real-model.md)）；语音 endpoint `/audio/*` 404 未通过；复杂表格/10 轮/跨天/长跑、干净机器与真机设备待补。
 - 硬约束不变：截图/音频不落盘、日志不含正文/媒体/密钥、记忆与凭据加密、删除传播、暂停即静默；未通过真实体验验收前保持 RC。
