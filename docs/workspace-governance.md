@@ -73,6 +73,17 @@ renderer / main / preload  ──▶  core  ──▶  shared
 
 边界检查随 `npm run verify` 一起跑；新增目录或新增依赖时必须同步更新本表。
 
+**隐私静态检查**（`npm run privacy`，W-10 起纳入 verify）：
+
+| 规则 | 检查内容 |
+|---|---|
+| P-CRED | `safeStorage` 只允许出现在 `src/main/credentials.ts` |
+| P-NET | `fetch` / `XMLHttpRequest` / `net.request` 只允许出现在 `src/core/adapters/` |
+| P-CAPTURE | `desktopCapturer` 只允许出现在 `src/main/app.ts` |
+| P-MEDIA | `getUserMedia` 只允许出现在平台样机 `src/renderer/lab/` |
+| P-CLIP | 不读取剪贴板（`clipboard.*` / `readText` / `readHTML`） |
+| P-AUTH | `authorization` 鉴权头只允许出现在模型适配器 |
+
 ## 4. 命名与编码规范
 
 - TypeScript `strict` 全开（含 `noUncheckedIndexedAccess`）；禁止 `any`，禁止 `@ts-ignore`（确有必要时写 `@ts-expect-error` 并附理由）。
@@ -114,9 +125,11 @@ renderer / main / preload  ──▶  core  ──▶  shared
 | `npm run typecheck` | 类型与契约一致性 | 每次改动 |
 | `npm test` | 单元/契约/验收模拟测试 | 每次改动 |
 | `npm run boundaries` | 模块依赖与隐私禁项扫描 | 每次改动 |
+| `npm run privacy` | 能力归属静态检查（P-CRED/P-NET/P-CAPTURE/P-MEDIA/P-CLIP/P-AUTH） | 每次改动 |
 | `npm run build` | 产物构建 | 合并前 |
-| `npm run verify` | 以上四者的串联 | 合并前 |
+| `npm run verify` | 以上五者的串联 | 合并前 |
 | `npm run smoke` | 启动 Electron 冒烟并截图 | 涉及窗口/渲染的改动 |
+| `npm run package` | 生成目录分发产物到 `release/` | 里程碑放行前 |
 
 证据保存规则：`artifacts/<YYYY-MM-DD>/<任务号>/` 存放当轮全部产物；需要长期留档的挑 1–3 个复制到 `docs/evidence/`，并在看板的证据列链接。截图与日志里不得出现真实用户内容或凭据；演示只用合成素材。
 

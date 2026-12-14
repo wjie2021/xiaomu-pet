@@ -16,7 +16,7 @@
 1. 在看板找到一个 `todo` 任务，或由用户指定任务编号（`W-xx` / `A-xx` / `T-xx`）。
 2. 先改文档：需要新契约先改 `docs/protocol-v1.md`，需要新决策先写 ADR。
 3. 再写实现与测试；测试必须可离线、时钟可控、不依赖真实模型。
-4. 跑 `npm run verify`（typecheck + test + build + boundaries）全绿。
+4. 跑 `npm run verify`（typecheck + boundaries + privacy + test + build）全绿。
 5. 产出证据（截图 / 事件序列 / 验收记录）到 `artifacts/<日期>/`，必要的归档到 `docs/evidence/`。
 6. 更新 [进度看板](docs/status.md) 与 [开发计划](docs/development-plan.md) 的对应行；提交信息带任务编号：`feat(W-06): ...`。
 
@@ -37,22 +37,23 @@
 |---|---|
 | `npm run typecheck` | 类型检查 |
 | `npm run boundaries` | 模块依赖与隐私禁项扫描（5 条规则） |
-| `npm test` | 单元 / 契约 / 验收模拟（当前 83 条） |
+| `npm run privacy` | 能力归属静态检查（6 条规则：凭据/网络/采集/麦克风/剪贴板/鉴权头） |
+| `npm test` | 单元 / 契约 / 验收模拟（当前 95 条） |
 | `npm run build` | 构建核心库 + 主进程 + preload + 渲染进程 + 页面 |
-| `npm run verify` | 以上四道闸串联 |
+| `npm run verify` | 以上五道闸串联 |
 | `npm run skins` | 重新生成两套测试皮肤（需 Pillow） |
 | `npm run icons` | 重新生成应用/托盘图标（需 Pillow） |
 | `npm start` | 启动桌宠（托盘常驻） |
-| `npm run smoke` | 自动冒烟并落盘证据（窗口/透明/换肤/找回/截图源/内存） |
+| `npm run smoke` | 自动冒烟并落盘证据（窗口/透明/换肤/找回/截图源/内存/对话/日志/用量） |
 | `npm run lab` | 平台风险样机（截图预览、录放音打断、DPI） |
+| `npm run package` | 目录分发打包到 `release/` |
 | `npm run demo:a02` | 纯 Node 回放 A02 事件序列 |
 
 注意：启动脚本走 `scripts/electron-run.mjs`，它会清掉 `ELECTRON_RUN_AS_NODE`，避免 Electron 被当成 Node 运行。
 
 ## 当前状态（2026-12-14）
 
-- 已完成：文档基线、契约 v1、W-03 四道闸、W-05 皮肤、W-06 表现层、W-04 平台风险实测、W-07 对话编排与模型适配器、W-08 桌面宿主、W-09 气泡对话联调。
-- 通过：A02（事件序列 + 真窗口渲染）、A03（模拟服务：停止/迟到/超时/重试/上下文预算）、A01 自动化部分。
-- 待办：W-10 数据与诊断边界（脱敏日志、用量口径、A12 自检）→ W-11 安装与验收（打包、A01–A03 记录、限制清单、回退）。
-- 已知限制：点击穿透/拖动/双屏/30 分钟 CPU 待人工或真机；真实模型待用户凭据人工验证，见 [M0 风险记录](docs/m0-platform-risks.md) 与 [对话编排](docs/conversation-flow.md)。
-- 模型密钥只走 `safeStorage`（`src/main/credentials.ts`）；任何把密钥写进设置文件、日志或渲染进程的改动都必须回退。
+- **V0.1 内测候选完成**：全部工作包 W-01~W-11 done；`npm run verify`（95 测试）与打包产物冒烟（31 项）全绿。验收记录见 [docs/acceptance-v0.1.md](docs/acceptance-v0.1.md)。
+- 人工待办：拖动/穿透/托盘/双屏/30 分钟 CPU/真实模型体验（验收记录 §7）。
+- 下一步：V0.2「看屏幕」——工作包草稿在开发计划 §10（W-12~W-16）；启动前先补 V0.1 人工项。
+- 硬约束不变：只发文字（V0.1）、密钥只走 `safeStorage`、日志不含正文、截图不落盘、暂停即静默。
