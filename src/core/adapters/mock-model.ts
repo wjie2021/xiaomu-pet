@@ -25,7 +25,8 @@ const DEFAULT_REPLY =
 
 const IMAGE_REPLY =
   '先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n' +
-  '当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于截图的判断。';
+  '当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于截图的判断。\n\n' +
+  '画面摘要：画面中央有内容区域，右侧有两个按钮（模拟）。';
 
 export class MockChatModel implements ChatModel {
   readonly id: string;

@@ -5,7 +5,7 @@
  * 运行：npm run smoke
  * 说明：截图证据来自测试皮肤，不含任何用户内容；截图数据本身不落盘（P2），只落窗口渲染结果。
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import type { PetApp } from './app.ts';
@@ -258,6 +258,7 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
     // W-12 / A04：截图选择与预览确认（来源枚举、排除自己、预览、确认/取消）
     const opened = petApp.openCapture();
     await sleep(600);
+    const requestBeforeCapture = JSON.stringify(conversation.status().lastRequest);
     const captureSources = await petApp.listChatCaptureSources();
     const screens = captureSources.filter((source) => source.kind === 'screen');
     add(
@@ -284,6 +285,12 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
       'capture-confirm',
       !!confirmed.chat.pendingImage && petApp.diagnostics.chatPendingImage,
       `pending=${confirmed.chat.pendingImage?.sourceLabel ?? 'null'}`,
+    );
+    // 确认截图本身不应产生任何模型请求：只有发消息才会外发（VIS-01「确认前无请求」）
+    add(
+      'capture-no-request-before-send',
+      JSON.stringify(conversation.status().lastRequest) === requestBeforeCapture,
+      '截图预览与确认都没有触发模型请求',
     );
 
     petApp.sendChat('这张截图里能看到什么？');
@@ -329,6 +336,67 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
       'image-not-in-log',
       !imageLogText.includes('data:image') && imageLogText.includes('capture.preview') && imageLogText.includes('capture.attached'),
       '日志只有 capture.preview/capture.attached 事件与尺寸',
+    );
+
+    // W-14：画面摘要 + 「现在呢」必须重截（A06）
+    const summaryStatus = conversation.status();
+    const imageRequest = summaryStatus.lastRequest;
+    add(
+      'vision-summary',
+      !!summaryStatus.lastVisionSummary && summaryStatus.lastVisionSummary.text.length > 0 && imageRequest?.hasImage === true,
+      `摘要=${(summaryStatus.lastVisionSummary?.text ?? '').slice(0, 24)}… 请求带图=${imageRequest?.hasImage}`,
+    );
+
+    petApp.sendChat('现在呢？');
+    const askedCurrent = await waitFor(() => {
+      const chat = conversation.status();
+      return !chat.active && chat.transcript.some((entry) => entry.role === 'system' && entry.text.includes('重新截图'));
+    }, 8000);
+    const afterNow = conversation.status();
+    add(
+      'fresh-image-hint',
+      askedCurrent && afterNow.lastRequest?.hasImage === false,
+      `提示=${askedCurrent} 本轮带图=${afterNow.lastRequest?.hasImage}`,
+    );
+    add(
+      'payload-text-only',
+      (afterNow.lastRequest?.systemCount ?? 0) >= 1 && afterNow.lastRequest?.messageCount !== undefined,
+      `消息数=${afterNow.lastRequest?.messageCount} 系统消息=${afterNow.lastRequest?.systemCount}`,
+    );
+
+    conversation.newSession();
+    add(
+      'new-session-clears-vision',
+      conversation.status().lastVisionSummary === null,
+      '新会话不再携带旧截图摘要',
+    );
+
+    // W-15：磁盘上不得出现任何截图文件
+    const imageExt = /\.(png|jpe?g|webp|bmp)$/i;
+    const strayImages: string[] = [];
+    const walkUserData = (dir: string): void => {
+      for (const name of readdirSync(dir)) {
+        const full = path.join(dir, name);
+        const stat = statSync(full);
+        if (stat.isDirectory()) walkUserData(full);
+        else if (imageExt.test(name)) strayImages.push(full);
+      }
+    };
+    walkUserData(userDataDir);
+    add('capture-not-on-disk', strayImages.length === 0, `userData 内图片文件=${strayImages.length}`);
+
+    // W-15：锁屏/休眠清空待发送截图并停止在途轮次
+    petApp.openCapture();
+    await sleep(500);
+    await petApp.takeCapture(screens[0]!.id);
+    petApp.confirmCapture();
+    const beforeLock = petApp.diagnostics;
+    petApp.handleScreenLock();
+    const afterLock = petApp.diagnostics;
+    add(
+      'lock-clears-image',
+      beforeLock.chatPendingImage && !afterLock.chatPendingImage && !afterLock.pendingCapture && !conversation.status().active,
+      `锁屏前待发送=${beforeLock.chatPendingImage} 锁屏后=${afterLock.chatPendingImage}`,
     );
 
     // 模型配置校验与密钥存放（ADR-0004）：非法地址被拒绝，且不产生明文密钥文件。

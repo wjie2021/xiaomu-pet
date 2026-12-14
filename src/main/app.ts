@@ -914,17 +914,18 @@ export class PetApp {
     this.broadcast();
   }
 
+  /** 锁屏 / 休眠：释放缓冲、取消未发送的截图，并停止在途轮次（PRD §6 / SAFE-01）。 */
+  handleScreenLock(): void {
+    this.pendingPreview = null;
+    if (this.captureWin && !this.captureWin.isDestroyed()) this.captureWin.close();
+    this.conversation?.clearPendingImage('pause');
+    this.conversation?.stop();
+    this.logger.info('host.locked');
+  }
+
   private registerLockHandling(): void {
-    // 锁屏 / 休眠：释放缓冲、取消未发送的截图，并停止在途轮次（PRD §6 / SAFE-01）。
-    const onLock = () => {
-      this.pendingPreview = null;
-      if (this.captureWin && !this.captureWin.isDestroyed()) this.captureWin.close();
-      this.conversation?.clearPendingImage('pause');
-      this.conversation?.stop();
-      this.logger.info('host.locked');
-    };
-    powerMonitor.on('lock-screen', onLock);
-    powerMonitor.on('suspend', onLock);
+    powerMonitor.on('lock-screen', () => this.handleScreenLock());
+    powerMonitor.on('suspend', () => this.handleScreenLock());
   }
 
   // -------------------------------------------------------------------- 演示

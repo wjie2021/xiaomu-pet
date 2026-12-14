@@ -304,6 +304,63 @@ test('V0.2 图片轮：请求携带图片与截图时间提示，原图不进入
   assert.equal(h.session.retry().ok, true);
 });
 
+test('V0.2 画面摘要：图片轮提炼摘要，后续追问注入摘要；问「现在呢」要求重截；新会话清空', async () => {
+  const h = harness();
+  const image = {
+    dataUrl: 'data:image/png;base64,AAAA',
+    mime: 'image/png',
+    capturedAt: '2026-12-14T04:20:00.000Z',
+    sourceLabel: '整个屏幕',
+  };
+  h.session.submit('这张图里有什么？', { image });
+  await tick();
+  h.model.last.push({
+    type: 'text',
+    text: '先给结论：有两个导出选项。\n\n画面摘要：右上角有两个按钮：导出、仅预览。',
+  });
+  h.model.last.finish();
+  await tick();
+
+  const status = h.session.status();
+  assert.equal(status.visionSummary?.capturedAt, '2026-12-14T04:20:00.000Z');
+  assert.match(status.visionSummary?.text ?? '', /两个按钮/);
+  assert.equal(status.lastRequest?.hasImage, true);
+
+  // 普通追问：注入带时间的摘要，且不带图
+  const followUp = h.session.debugMessages('刚才第二项呢？');
+  assert.ok(
+    followUp.some(
+      (message) => message.content.includes('上一张截图捕获于') && message.content.includes('摘要：右上角有两个按钮'),
+    ),
+  );
+  assert.ok(followUp.some((message) => message.content.includes('原图没有随本轮发送')));
+
+  // 问「现在呢」：额外注入「不能假装看到现在」的约束
+  const nowAsk = h.session.debugMessages('现在呢？');
+  assert.ok(nowAsk.some((message) => message.content.includes('请用户重新截图')));
+  assert.equal(nowAsk.filter((message) => message.role === 'system').length >= 3, true);
+
+  // 新会话清空摘要（A06：新会话无旧图信息）
+  h.session.newSession();
+  assert.equal(h.session.status().visionSummary, null);
+  const afterNew = h.session.debugMessages('现在呢？');
+  assert.equal(afterNew.some((message) => message.content.includes('上一张截图')), false);
+});
+
+test('V0.2 画面摘要：模型没给摘要标记时退化为回答文本截断', async () => {
+  const h = harness();
+  const image = { dataUrl: 'data:image/png;base64,AAAA', mime: 'image/png', capturedAt: '2026-12-14T04:21:00.000Z' };
+  h.session.submit('看看这个', { image });
+  await tick();
+  h.model.last.push({ type: 'text', text: '这是一段没有摘要标记的普通回答，内容足够长以便截断。' });
+  h.model.last.finish();
+  await tick();
+  const summary = h.session.status().visionSummary;
+  assert.equal(summary?.capturedAt, '2026-12-14T04:21:00.000Z');
+  assert.ok((summary?.text.length ?? 0) > 0);
+  assert.equal((summary?.text.length ?? 0) <= 120, true);
+});
+
 test('模拟模型可完整驱动一轮（演示路径不依赖网络）', async () => {
   const events: SessionEvent[] = [];
   const session = new ConversationSession({

@@ -59,6 +59,10 @@ export interface ChatStatus {
   today: DailyUsage;
   /** 已确认、待随下一条消息发送的截图；null 表示纯文字。 */
   pendingImage: ImageAttachment | null;
+  /** 上一张截图的文字摘要（不含图像），新会话/空闲到期后清空。 */
+  lastVisionSummary: { capturedAt: string; sourceLabel: string; text: string } | null;
+  /** 最近一次请求形状（供诊断与 A12 载荷检查，不含正文）。 */
+  lastRequest: { hasImage: boolean; messageCount: number; systemCount: number } | null;
   transcript: TranscriptEntry[];
 }
 
@@ -105,6 +109,8 @@ export function createEmptyChatStatus(): ChatStatus {
       unknownUsageCalls: 0,
     },
     pendingImage: null,
+    lastVisionSummary: null,
+    lastRequest: null,
     transcript: [],
   };
 }

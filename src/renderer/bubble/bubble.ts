@@ -66,7 +66,13 @@ function render(next: HostStatus): void {
   if (chat.modelNote) setNote(chat.modelNote);
   else if (chat.lastError) setNote(`失败：${chat.lastError.message}`, true);
   else if (chat.pendingImage) setNote('已附上一张截图：发送时会明确随本轮发出，取消或移除则不会外发。');
-  else if (!chat.active) setNote('只发送文字与本轮确认过的截图；不会发送音频或剪贴板内容。');
+  else if (chat.lastVisionSummary) {
+    setNote(
+      `上次看屏：${formatTime(chat.lastVisionSummary.capturedAt)} · ${chat.lastVisionSummary.text.slice(0, 48)}${
+        chat.lastVisionSummary.text.length > 48 ? '…' : ''
+      }（原图未保留；问「现在呢」需要重新截图）`,
+    );
+  } else if (!chat.active) setNote('只发送文字与本轮确认过的截图；不会发送音频或剪贴板内容。');
 }
 
 function timeUsage(chat: HostStatus['chat']): void {

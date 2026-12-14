@@ -8,7 +8,7 @@
 import { MockChatModel } from '../core/adapters/mock-model.ts';
 import { OpenAiCompatibleModel } from '../core/adapters/openai-compatible.ts';
 import type { ChatModel } from '../core/adapters/types.ts';
-import { ConversationSession, type SessionEvent } from '../core/conversation/session.ts';
+import { ConversationSession, CURRENT_VIEW_PATTERN, type SessionEvent } from '../core/conversation/session.ts';
 import type { PetEvent, XmCommand } from '../shared/protocol.ts';
 import { PROTOCOL_VERSION } from '../shared/protocol.ts';
 import type {
@@ -113,6 +113,22 @@ export class ConversationService {
       this.onStatusChanged();
       return { ok: false, reason: 'budget' };
     }
+    const sessionStatus = this.session.status();
+    const askingCurrentView =
+      this.pendingImage === null &&
+      sessionStatus.visionSummary !== null &&
+      CURRENT_VIEW_PATTERN.test(text);
+    if (askingCurrentView) {
+      // 「现在呢」类问题没有新截图：显式提示重截，不假装看到当前画面（VIS-03 / A06）。
+      this.pushTranscript({
+        role: 'system',
+        text: `你问的是当前画面：小沐只能看到上一张截图（${sessionStatus.visionSummary?.capturedAt ?? ''}），请点 📷 重新截图。`,
+        turnId: 'system',
+        final: true,
+      });
+      this.logger.info('chat.fresh_image_hint');
+    }
+
     const result = this.session.submit(
       text,
       this.pendingImage
@@ -267,6 +283,14 @@ export class ConversationService {
             height: this.pendingImage.height,
           }
         : null,
+      lastVisionSummary: session.visionSummary
+        ? {
+            capturedAt: session.visionSummary.capturedAt,
+            sourceLabel: session.visionSummary.sourceLabel,
+            text: session.visionSummary.text,
+          }
+        : null,
+      lastRequest: session.lastRequest ? { ...session.lastRequest } : null,
       transcript: this.transcript.map((entry) => ({ ...entry })),
     };
   }

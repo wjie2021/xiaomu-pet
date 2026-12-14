@@ -43,6 +43,15 @@ export const DEFAULT_CONVERSATION_CONFIG: Omit<ConversationConfig, 'modelId'> = 
   systemPrompt: SYSTEM_PROMPT,
 };
 
+export interface VisionSummary {
+  capturedAt: string;
+  sourceLabel: string;
+  text: string;
+}
+
+/** 询问「当前画面」的表达：没有新截图时必须提示重截，不能假装看到现在。 */
+export const CURRENT_VIEW_PATTERN = /(现在呢|现在怎么|现在是什么|当前画面|现在屏幕|还是这样|刷新了|变了)/;
+
 export type TurnFailureCode = 'timeout' | 'network' | 'rate_limit' | 'auth' | 'server' | 'bad_response' | 'aborted' | 'unknown' | 'paused' | 'empty';
 
 export type SessionEvent =
@@ -66,6 +75,10 @@ export interface SessionStatus {
   canRetry: boolean;
   /** 最近一轮是否附带截图：图片轮的重试必须先重新预览确认（VIS-01）。 */
   lastTurnHadImage: boolean;
+  /** 上一张截图的文字摘要（不含图像数据）；新会话/空闲到期后清空。 */
+  visionSummary: VisionSummary | null;
+  /** 最近一次实际请求的形状（不含正文），供诊断与 A12 载荷检查。 */
+  lastRequest: { hasImage: boolean; messageCount: number; systemCount: number } | null;
 }
 
 export interface ConversationSessionOptions {
@@ -108,6 +121,8 @@ export class ConversationSession {
   private lastError: ModelError | null = null;
   private lastUserText: string | null = null;
   private lastTurnHadImage = false;
+  private visionSummary: VisionSummary | null = null;
+  private lastRequest: { hasImage: boolean; messageCount: number; systemCount: number } | null = null;
   private lastActivityAt = 0;
   private disposed = false;
 
@@ -145,6 +160,8 @@ export class ConversationSession {
       lastUserText: this.lastUserText,
       canRetry: this.lastUserText !== null,
       lastTurnHadImage: this.lastTurnHadImage,
+      visionSummary: this.visionSummary ? { ...this.visionSummary } : null,
+      lastRequest: this.lastRequest ? { ...this.lastRequest } : null,
     };
   }
 
@@ -249,15 +266,42 @@ export class ConversationSession {
 
   /** 仅用于测试/诊断：当前会发给模型的消息（不含密钥）。 */
   debugMessages(userText: string, image?: ChatImage): ChatMessage[] {
+    return this.buildTurnMessages(userText, image);
+  }
+
+  private buildTurnMessages(userText: string, image?: ChatImage): ChatMessage[] {
+    const extraSystem: ChatMessage[] = [];
+    if (!image && this.visionSummary) {
+      extraSystem.push({
+        role: 'system',
+        content:
+          `（上一张截图捕获于 ${this.visionSummary.capturedAt}，摘要：${this.visionSummary.text}；` +
+          '原图没有随本轮发送，不能当作当前画面。）',
+      });
+      if (CURRENT_VIEW_PATTERN.test(userText)) {
+        extraSystem.push({
+          role: 'system',
+          content:
+            '（用户问的是当前画面。你没有新截图：请明确你只能看到上一张截图（给出时间），' +
+            '并请用户重新截图；不要假装看到现在。）',
+        });
+      }
+    }
     return buildMessages(this.context, userText, {
       omittedTurns: this.omittedTurns,
       systemPrompt: this.config.systemPrompt,
       ...(image ? { image } : {}),
+      ...(extraSystem.length > 0 ? { extraSystem } : {}),
     });
   }
 
   private async runTurn(turn: ActiveTurn): Promise<void> {
-    const messages = this.debugMessages(turn.userText, turn.image);
+    const messages = this.buildTurnMessages(turn.userText, turn.image);
+    this.lastRequest = {
+      hasImage: turn.image !== undefined,
+      messageCount: messages.length,
+      systemCount: messages.filter((message) => message.role === 'system').length,
+    };
     try {
       for await (const delta of this.model.stream({
         messages,
@@ -311,6 +355,16 @@ export class ConversationSession {
     this.current = null;
     this.lastActivityAt = this.now();
     this.pushContext(turn.userText, turn.text, turn.image);
+    if (turn.image) {
+      // 只保留「画面摘要」：原图不进入历史，后续追问依据这段文字（VIS-03）。
+      const match = /画面摘要[:：]\s*([^\n]+)/.exec(turn.text);
+      const summaryText = (match?.[1] ?? turn.text.replace(/\s+/g, ' ')).trim().slice(0, 120);
+      this.visionSummary = {
+        capturedAt: turn.image.capturedAt,
+        sourceLabel: turn.image.sourceLabel ?? '',
+        text: summaryText,
+      };
+    }
     turn.image = undefined; // 图片只在本轮有效，立即释放引用。
     this.emit({
       type: 'turnFinished',
@@ -391,6 +445,7 @@ export class ConversationSession {
   private clearContext(reason: 'new-session' | 'idle-expiry'): void {
     this.context = [];
     this.omittedTurns = 0;
+    this.visionSummary = null;
     this.lastActivityAt = this.now();
     this.emit({ type: 'contextCleared', reason });
   }
