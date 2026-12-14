@@ -269,6 +269,37 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
       true,
       `系统凭据存储可用=${configView.encryptionAvailable}（开发机数据，不作为门槛）`,
     );
+
+    // W-10：脱敏日志、用量计数与预算闸门
+    const diag = petApp.diagnostics;
+    const logText = existsSync(diag.logFile) ? readFileSync(diag.logFile, 'utf8') : '';
+    add(
+      'log-created',
+      logText.includes('app.start') && logText.includes('model.call'),
+      `${path.basename(diag.logFile)} 行数=${logText.split('\n').filter(Boolean).length}`,
+    );
+    add(
+      'log-no-content',
+      !logText.includes('导出该选哪个')
+        && !logText.includes('示例回答')
+        && !logText.includes('sk-')
+        && !logText.includes(userDataDir),
+      '日志不含提问、回答、密钥或绝对路径',
+    );
+    add(
+      'usage-counted',
+      diag.today.calls >= 1 && diag.today.totalTokens > 0,
+      `calls=${diag.today.calls} successes=${diag.today.successes} tokens=${diag.today.totalTokens} unknown=${diag.today.unknownUsageCalls}`,
+    );
+
+    petApp.setTokenBudget(1);
+    const blocked = petApp.sendChat('预算用完还能问吗？');
+    const blockedEntry = petApp
+      .chat()
+      ?.status()
+      .transcript.find((entry) => entry.role === 'error' && entry.errorCode === 'budget');
+    petApp.setTokenBudget(null);
+    add('budget-gate', !blocked.ok && !!blockedEntry, `ok=${blocked.ok} reason=${blocked.reason ?? ''}`);
   }
   petApp.closeBubble();
 

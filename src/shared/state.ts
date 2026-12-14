@@ -23,6 +23,8 @@ export interface AppSettings {
   /** 模型服务地址与模型名（非机密，可进设置文件）；密钥不放这里。 */
   modelBaseUrl: string | null;
   modelName: string | null;
+  /** 本地每日 token 预算；null 表示不限制（PRD §6.3）。 */
+  tokenBudget: number | null;
 }
 
 export type PetVisualState = 'idle' | 'listen' | 'think' | 'speak' | 'error';

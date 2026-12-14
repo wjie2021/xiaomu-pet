@@ -274,6 +274,11 @@
           <button class="action danger" id="clear-model">清除密钥</button>
           <span class="meta-line" id="model-line"></span>
         </div>
+        <label for="token-budget">今日用量上限（tokens，留空 = 不限制；达到后暂停新的付费调用）</label>
+        <div class="row">
+          <input id="token-budget" type="number" min="1" placeholder="例如 50000" spellcheck="false" />
+          <button class="action" id="save-budget">保存上限</button>
+        </div>
       </div>
     </footer>
 

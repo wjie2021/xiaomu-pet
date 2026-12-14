@@ -45,7 +45,11 @@ import { SettingsStore } from './settings-store.ts';
 import { loadSkins } from './skin-loader.ts';
 import { ConversationService } from './conversation-service.ts';
 import { CredentialStore } from './credentials.ts';
+import { createFileLogger, type FileLogSink } from './logger.ts';
+import { UsageStore } from './usage-store.ts';
+import type { Logger } from '../core/safety/log.ts';
 import { createEmptyChatStatus, type ChatStatus, type ModelConfigInput, type ModelConfigView } from '../shared/chat.ts';
+import type { DailyUsage } from '../shared/usage.ts';
 import { distDir, iconPath, rendererFile, skinFileUrl } from './paths.ts';
 
 export interface PetAppOptions {
@@ -71,6 +75,9 @@ export class PetApp {
   private readonly skins: ValidatedSkin[];
   private readonly skinErrors: string[];
   private readonly credentials: CredentialStore;
+  private readonly logger: Logger;
+  private readonly logSink: FileLogSink;
+  private readonly usageStore: UsageStore;
   private conversation: ConversationService | null = null;
   private readyForBroadcast = false;
 
@@ -102,6 +109,14 @@ export class PetApp {
 
     this.store = new SettingsStore(app.getPath('userData'));
     this.credentials = new CredentialStore(app.getPath('userData'));
+    const logging = createFileLogger(path.join(app.getPath('userData'), 'logs'));
+    this.logger = logging.logger;
+    this.logSink = logging.sink;
+    this.usageStore = new UsageStore(app.getPath('userData'));
+    const droppedCredentials = this.store.droppedCredentials;
+    if (droppedCredentials.length > 0) {
+      this.logger.warn('settings.credentials_dropped', { count: droppedCredentials.length });
+    }
     const saved = this.store.get();
     const currentSkinId =
       saved.skinId && this.skins.some((skin) => skin.manifest.id === saved.skinId)
@@ -115,6 +130,8 @@ export class PetApp {
       pet: this.service,
       store: this.store,
       credentials: this.credentials,
+      usage: this.usageStore,
+      logger: this.logger,
       forceMock: this.smoke,
       mockChunkDelayMs: this.smoke ? 8 : 25,
       onStatusChanged: () => {
@@ -126,6 +143,12 @@ export class PetApp {
       },
     });
     this.readyForBroadcast = true;
+    this.logger.info('app.start', {
+      version: app.getVersion(),
+      skinCount: this.skins.length,
+      mode: this.smoke ? 'smoke' : 'normal',
+      displayCount: screen.getAllDisplays().length,
+    });
 
     this.registerIpc();
   }
@@ -150,6 +173,7 @@ export class PetApp {
 
   async shutdown(): Promise<void> {
     this.quitting = true;
+    this.logger.info('app.quit', { version: app.getVersion() });
     this.conversation?.dispose();
     this.conversation = null;
     if (this.ticker) clearInterval(this.ticker);
@@ -172,7 +196,17 @@ export class PetApp {
     return { pet: this.petWin, bubble: this.bubbleWin, lab: this.labWin };
   }
 
-  get diagnostics(): { ignoreMouse: boolean; shortcutOk: boolean; recovered: boolean; skinErrors: string[]; stats: LabStats; events: PetEvent[] } {
+  get diagnostics(): {
+    ignoreMouse: boolean;
+    shortcutOk: boolean;
+    recovered: boolean;
+    skinErrors: string[];
+    stats: LabStats;
+    events: PetEvent[];
+    logFile: string;
+    usageFile: string;
+    today: DailyUsage;
+  } {
     return {
       ignoreMouse: this.ignoreMouse,
       shortcutOk: this.shortcutOk,
@@ -180,6 +214,9 @@ export class PetApp {
       skinErrors: this.skinErrors,
       stats: { ...this.stats },
       events: [...this.eventLog],
+      logFile: this.logSink.filePath,
+      usageFile: this.usageStore.filePath,
+      today: this.usageStore.today(),
     };
   }
 
@@ -419,6 +456,7 @@ export class PetApp {
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
       const allowed = permission === 'media' && !!this.labWin && webContents === this.labWin.webContents;
       if (!allowed) this.stats.permissionDenials.push(permission);
+      this.logger.info('permission.decision', { permission, ok: allowed });
       callback(allowed);
     });
     session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
@@ -473,8 +511,16 @@ export class PetApp {
     else this.conversation?.resume();
     this.store.patch({ paused });
     if (paused) this.closeBubble();
+    this.logger.info('host.paused', { paused });
     this.broadcast();
     this.refreshTray();
+    return this.status();
+  }
+
+  setTokenBudget(budget: number | null): HostStatus {
+    const settings = this.store.patch({ tokenBudget: budget });
+    this.logger.info('usage.budget_set', { budgetTokens: settings.tokenBudget ?? 0 });
+    this.broadcast();
     return this.status();
   }
 
@@ -511,11 +557,13 @@ export class PetApp {
     const result = this.service.switchSkin(skinId);
     this.eventLog.push(...result.events);
     if (!result.ok) {
+      this.logger.warn('skin.switch_failed', { skinId });
       console.warn(`[skin] 切换到 ${skinId} 失败：${result.events.find((e) => e.type === 'failed')?.detail ?? 'unknown'}`);
       this.broadcast();
       return this.status();
     }
     this.store.patch({ skinId });
+    this.logger.info('skin.switched', { skinId });
     this.setScale(this.store.get().scale); // 触发尺寸、广播与托盘刷新
     return this.status();
   }
@@ -704,11 +752,18 @@ export class PetApp {
     if (!source) throw new Error(`截图源不存在：${sourceId}`);
     const size = source.thumbnail.getSize();
     this.stats.captured += 1;
+    const dataUrl = source.thumbnail.toDataURL();
+    this.logger.info('capture.done', {
+      sourceKind: source.id.startsWith('screen') ? 'screen' : 'window',
+      width: size.width,
+      height: size.height,
+      bytes: dataUrl.length,
+    });
     return {
       sourceId,
       width: size.width,
       height: size.height,
-      dataUrl: source.thumbnail.toDataURL(),
+      dataUrl,
     };
   }
 
@@ -801,6 +856,7 @@ export class PetApp {
     ipcMain.handle(IPC.modelGetConfig, () => this.modelConfig());
     ipcMain.handle(IPC.modelSetConfig, (_event, input: ModelConfigInput) => this.setModelConfig(input));
     ipcMain.handle(IPC.modelClearConfig, () => this.clearModelConfig());
+    ipcMain.handle(IPC.hostSetBudget, (_event, budget: number | null) => this.setTokenBudget(budget === null ? null : Number(budget)));
     ipcMain.handle(IPC.labListSources, () => this.listCaptureSources());
     ipcMain.handle(IPC.labCapture, (_event, sourceId: string) => this.captureSource(String(sourceId)));
     ipcMain.handle(IPC.labRecordSent, () => this.recordSent());

@@ -5,6 +5,7 @@
  * ConversationService 与 ConversationSession 里完成，这里不复制决策逻辑。
  */
 import type { HostStatus, TranscriptEntry } from '../../shared/ipc.ts';
+import { budgetHint } from '../../core/safety/usage.ts';
 
 const api = window.xiaomu;
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -53,11 +54,14 @@ function render(next: HostStatus): void {
 function timeUsage(chat: HostStatus['chat']): void {
   const usage = chat.usage;
   const parts: string[] = [];
-  if (usage.totalTokens !== undefined) parts.push(`用量 ${usage.totalTokens} tokens`);
+  if (usage.totalTokens !== undefined) parts.push(`本轮 ${usage.totalTokens} tokens`);
   else if (usage.inputTokens !== undefined || usage.outputTokens !== undefined) {
-    parts.push(`用量 输入 ${usage.inputTokens ?? '?'} / 输出 ${usage.outputTokens ?? '?'}`);
+    parts.push(`本轮 输入 ${usage.inputTokens ?? '?'} / 输出 ${usage.outputTokens ?? '?'}`);
   }
-  if (chat.contextTurns > 0) parts.push(`上下文 ${chat.contextTurns} 轮`);
+  const today = chat.today;
+  parts.push(`今日 ${today.calls} 次 · ${today.totalTokens} tokens`);
+  if (today.unknownUsageCalls > 0) parts.push(`${today.unknownUsageCalls} 次用量未知`);
+  parts.push(budgetHint(today, chat.tokenBudget));
   usageEl.textContent = parts.join(' · ');
 }
 
@@ -162,6 +166,8 @@ async function loadConfig(): Promise<void> {
   ($('base-url') as HTMLInputElement).value = view.baseUrl ?? '';
   ($('model-name') as HTMLInputElement).value = view.model ?? '';
   ($('api-key') as HTMLInputElement).value = '';
+  const budgetInput = $('token-budget') as HTMLInputElement;
+  budgetInput.value = status?.settings.tokenBudget ? String(status.settings.tokenBudget) : '';
   $('settings-hint').textContent = view.encryptionAvailable
     ? '密钥保存在系统凭据存储（加密后落盘），不会写入设置文件或日志。'
     : '当前系统不支持加密存储，无法保存密钥；仍可使用模拟服务。';
@@ -192,6 +198,19 @@ $('clear-model').addEventListener('click', async () => {
   await api.chat.clearModelConfig();
   setNote('已清除密钥与真实服务配置，回到模拟服务。');
   await loadConfig();
+});
+
+$('save-budget').addEventListener('click', async () => {
+  const raw = ($('token-budget') as HTMLInputElement).value.trim();
+  const budget = raw === '' ? null : Number(raw);
+  if (budget !== null && (!Number.isFinite(budget) || budget <= 0)) {
+    setNote('用量上限必须是大于 0 的整数；留空表示不限制。', true);
+    return;
+  }
+  const next = await api.settings.setTokenBudget(budget);
+  status = next;
+  render(next);
+  setNote(budget === null ? '已取消用量上限。' : `已设置今日上限 ${budget} tokens。`);
 });
 
 api.host.onStatus(render);

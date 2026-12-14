@@ -27,6 +27,7 @@ export function defaultSettings(): AppSettings {
     bubbleOpen: false,
     modelBaseUrl: null,
     modelName: null,
+    tokenBudget: null,
   };
 }
 
@@ -74,8 +75,15 @@ export function sanitizeSettings(raw: unknown): { settings: AppSettings; dropped
     bubbleOpen: typeof raw.bubbleOpen === 'boolean' ? raw.bubbleOpen : base.bubbleOpen,
     modelBaseUrl: parseHttpUrl(raw.modelBaseUrl),
     modelName: typeof raw.modelName === 'string' && raw.modelName.length > 0 ? raw.modelName : null,
+    tokenBudget: parseBudget(raw.tokenBudget),
   };
   return { settings, droppedCredentialKeys };
+}
+
+function parseBudget(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  const budget = Math.floor(value);
+  return budget > 0 ? budget : null;
 }
 
 function parseHttpUrl(value: unknown): string | null {

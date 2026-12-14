@@ -17,14 +17,25 @@ import type {
   ModelConfigView,
   TranscriptEntry,
 } from '../shared/chat.ts';
+import type { DailyUsage } from '../shared/usage.ts';
+import { isOverBudget, type UsageOutcome } from '../core/safety/usage.ts';
+import { nullLogger, type Logger } from '../core/safety/log.ts';
 import type { PetService } from './pet-service.ts';
 import type { SettingsStore } from './settings-store.ts';
 import type { CredentialStore } from './credentials.ts';
+
+/** 用量跟踪接口（生产用 UsageStore，测试可注入内存实现）。 */
+export interface UsageTracker {
+  today(): DailyUsage;
+  record(outcome: UsageOutcome): DailyUsage;
+}
 
 export interface ConversationServiceOptions {
   pet: PetService;
   store: SettingsStore;
   credentials: CredentialStore;
+  usage: UsageTracker;
+  logger?: Logger;
   onStatusChanged: () => void;
   onPetEvent?: (events: PetEvent[]) => void;
   /** 冒烟/离线模式：强制模拟服务，不读密钥。 */
@@ -38,6 +49,8 @@ export class ConversationService {
   private readonly pet: PetService;
   private readonly store: SettingsStore;
   private readonly credentials: CredentialStore;
+  private readonly usage: UsageTracker;
+  private readonly logger: Logger;
   private readonly onStatusChanged: () => void;
   private readonly onPetEvent?: (events: PetEvent[]) => void;
   private readonly forceMock: boolean;
@@ -57,6 +70,7 @@ export class ConversationService {
   private bubbleSequence = 0;
   private commandCounter = 0;
   private currentTurnId: string | null = null;
+  private turnStartedAt = 0;
   private idleTimer: NodeJS.Timeout | null = null;
   private disposed = false;
 
@@ -64,6 +78,8 @@ export class ConversationService {
     this.pet = options.pet;
     this.store = options.store;
     this.credentials = options.credentials;
+    this.usage = options.usage;
+    this.logger = options.logger ?? nullLogger;
     this.onStatusChanged = options.onStatusChanged;
     this.onPetEvent = options.onPetEvent;
     this.forceMock = options.forceMock ?? false;
@@ -79,6 +95,21 @@ export class ConversationService {
   // ------------------------------------------------------------------ 对外操作
 
   send(text: string): { ok: boolean; reason?: string } {
+    const budget = this.store.get().tokenBudget;
+    const today = this.usage.today();
+    if (isOverBudget(today, budget)) {
+      this.pushTranscript({
+        role: 'error',
+        text: `今日用量已达本地上限（${budget ?? 0} tokens），已停止新的付费调用。可在设置里提高或清除上限。`,
+        turnId: 'budget',
+        final: true,
+        errorCode: 'budget',
+        retryable: false,
+      });
+      this.logger.warn('chat.budget_blocked', { totalTokens: today.totalTokens, budgetTokens: budget ?? 0 });
+      this.onStatusChanged();
+      return { ok: false, reason: 'budget' };
+    }
     const result = this.session.submit(text);
     if (result.ok) this.onStatusChanged();
     return result;
@@ -170,6 +201,8 @@ export class ConversationService {
       contextTurns: session.contextTurns,
       lastUserText: session.lastUserText,
       canRetry: session.canRetry,
+      tokenBudget: settings.tokenBudget,
+      today: this.usage.today(),
       transcript: this.transcript.map((entry) => ({ ...entry })),
     };
   }
@@ -243,9 +276,11 @@ export class ConversationService {
         this.currentTurnId = event.turnId;
         this.bubbleSequence = 0;
         this.streamingEntryId = null;
+        this.turnStartedAt = Date.now();
         this.pet.startTurn(event.turnId);
         this.pushTranscript({ role: 'user', text: event.userText, turnId: event.turnId, final: true });
         this.apply('playAction', { name: 'think', priority: 'normal' });
+        this.logger.info('turn.started', { turnId: event.turnId, modelId: this.model.id, mode: this.isMock ? 'mock' : 'real' });
         break;
       }
       case 'turnText': {
@@ -262,6 +297,15 @@ export class ConversationService {
         this.finalizeStreamingEntry(event.text, event.turnId, event.modelId);
         this.pet.endTurn();
         this.currentTurnId = null;
+        this.usage.record({ ok: true, usage: event.usage });
+        this.logger.info('model.call', {
+          modelId: event.modelId,
+          durationMs: Date.now() - this.turnStartedAt,
+          tokensIn: event.usage.inputTokens ?? 0,
+          tokensOut: event.usage.outputTokens ?? 0,
+          totalTokens: event.usage.totalTokens ?? 0,
+          ok: true,
+        });
         break;
       }
       case 'turnFailed': {
@@ -277,6 +321,14 @@ export class ConversationService {
         });
         this.pet.endTurn();
         this.currentTurnId = null;
+        this.usage.record({ ok: false });
+        this.logger.warn('model.call', {
+          modelId: this.model.id,
+          durationMs: Date.now() - this.turnStartedAt,
+          errorCode: event.code,
+          retryable: event.retryable,
+          ok: false,
+        });
         break;
       }
       case 'turnStopped': {
@@ -286,6 +338,12 @@ export class ConversationService {
         this.finalizeStreamingEntry(undefined, event.turnId);
         this.pet.endTurn();
         this.currentTurnId = null;
+        this.usage.record({ ok: false });
+        this.logger.info('turn.stopped', {
+          reason: event.reason,
+          durationMs: Date.now() - this.turnStartedAt,
+          turnId: event.turnId,
+        });
         break;
       }
       case 'contextCleared': {

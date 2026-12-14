@@ -39,6 +39,7 @@ export const IPC = {
   modelGetConfig: 'model:get-config',
   modelSetConfig: 'model:set-config',
   modelClearConfig: 'model:clear-config',
+  hostSetBudget: 'host:set-budget',
   labListSources: 'lab:list-sources',
   labCapture: 'lab:capture',
   labRecordSent: 'lab:record-sent',
@@ -135,6 +136,10 @@ export interface XiaomuApi {
     getModelConfig(): Promise<ModelConfigView>;
     setModelConfig(config: ModelConfigInput): Promise<{ ok: boolean; error?: string }>;
     clearModelConfig(): Promise<{ ok: boolean }>;
+  };
+  settings: {
+    /** 本地每日 token 预算；null 表示不限制。 */
+    setTokenBudget(budget: number | null): Promise<HostStatus>;
   };
   lab: {
     listSources(): Promise<CaptureSourceInfo[]>;

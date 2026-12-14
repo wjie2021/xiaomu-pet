@@ -2,6 +2,8 @@
  * 对话相关的跨进程 DTO（气泡 UI 与宿主共享）。
  * 只放类型：正文只在内存与 IPC 中流转，不落盘、不进日志（治理 P3）。
  */
+import type { DailyUsage } from './usage.ts';
+
 export type TranscriptRole = 'user' | 'assistant' | 'error' | 'system';
 
 export interface TranscriptEntry {
@@ -39,6 +41,10 @@ export interface ChatStatus {
   contextTurns: number;
   lastUserText: string | null;
   canRetry: boolean;
+  /** 本地每日预算（null = 不限制）。 */
+  tokenBudget: number | null;
+  /** 今日累计用量（只含计数，不含正文）。 */
+  today: DailyUsage;
   transcript: TranscriptEntry[];
 }
 
@@ -73,6 +79,17 @@ export function createEmptyChatStatus(): ChatStatus {
     contextTurns: 0,
     lastUserText: null,
     canRetry: false,
+    tokenBudget: null,
+    today: {
+      date: '',
+      calls: 0,
+      successes: 0,
+      failures: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      unknownUsageCalls: 0,
+    },
     transcript: [],
   };
 }

@@ -51,6 +51,9 @@ const api: XiaomuApi = {
       ipcRenderer.invoke(IPC.modelSetConfig, config) as Promise<{ ok: boolean; error?: string }>,
     clearModelConfig: () => ipcRenderer.invoke(IPC.modelClearConfig) as Promise<{ ok: boolean }>,
   },
+  settings: {
+    setTokenBudget: (budget) => ipcRenderer.invoke(IPC.hostSetBudget, budget) as Promise<HostStatus>,
+  },
   lab: {
     listSources: () => ipcRenderer.invoke(IPC.labListSources),
     capture: (sourceId) => ipcRenderer.invoke(IPC.labCapture, sourceId),

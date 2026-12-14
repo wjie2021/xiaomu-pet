@@ -84,6 +84,8 @@ interface ActiveTurn {
   active: boolean;
   text: string;
   timedOut: boolean;
+  /** 本轮实际消耗的用量（与累计值分开，供用量统计使用）。 */
+  usage: ModelUsage;
 }
 
 export class ConversationSession {
@@ -165,6 +167,7 @@ export class ConversationSession {
       active: true,
       text: '',
       timedOut: false,
+      usage: {},
     };
     this.current = turn;
     this.lastUserText = text;
@@ -255,6 +258,7 @@ export class ConversationSession {
           continue;
         }
         if (delta.type === 'usage') {
+          turn.usage = mergeUsage(turn.usage, delta.usage);
           this.totalUsage = mergeUsage(this.totalUsage, delta.usage);
           this.emit({ type: 'usage', usage: { ...this.totalUsage } });
           continue;
@@ -293,7 +297,7 @@ export class ConversationSession {
       type: 'turnFinished',
       turnId: turn.id,
       text: turn.text,
-      usage: { ...this.totalUsage },
+      usage: { ...turn.usage },
       modelId: this.model.id,
     });
     if (reason === 'length') {
