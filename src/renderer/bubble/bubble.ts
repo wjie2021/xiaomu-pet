@@ -4,7 +4,7 @@
  * 只做展示与意图上报：轮次、超时、取消、迟到隔离、模型选择都在主进程的
  * ConversationService 与 ConversationSession 里完成，这里不复制决策逻辑。
  */
-import type { HostStatus, TranscriptEntry } from '../../shared/ipc.ts';
+import type { HostStatus, TranscriptEntry, MemoryEntry } from '../../shared/ipc.ts';
 import { budgetHint } from '../../core/safety/usage.ts';
 
 const api = window.xiaomu;
@@ -14,6 +14,8 @@ let status: HostStatus | null = null;
 let rendering = '';
 let sending = false;
 let settingsOpen = false;
+let lastProposalSignature = '';
+let memoryEntries: MemoryEntry[] = [];
 
 const transcriptEl = $('transcript');
 const emptyEl = $('empty');
@@ -63,6 +65,7 @@ function render(next: HostStatus): void {
   renderAttachment(chat);
   timeUsage(chat);
   renderVoice(next.voice);
+  renderMemory(next);
 
   if (chat.modelNote) setNote(chat.modelNote);
   else if (chat.lastError) setNote(`失败：${chat.lastError.message}`, true);
@@ -98,6 +101,88 @@ function renderVoice(voice: HostStatus['voice']): void {
   if (voice.lastError) parts.push(`错误：${voice.lastError}`);
   audioLine.textContent = parts.join(' · ');
   ($('stop-speech') as HTMLButtonElement).hidden = !voice.speaking && voice.queued === 0;
+}
+
+// ------------------------------------------------------------------ 长期记忆
+
+function renderMemory(next: HostStatus): void {
+  const memory = next.memory;
+  const proposal = memory.pending;
+  const card = $('memory-proposal');
+  const signature = proposal ? `${proposal.kind}|${proposal.content}` : '';
+  if (proposal && signature !== lastProposalSignature) {
+    lastProposalSignature = signature;
+    ($('memory-proposal-content') as HTMLTextAreaElement).value = proposal.content;
+    ($('memory-proposal-kind') as HTMLSelectElement).value = proposal.kind;
+    $('memory-error').textContent = '';
+  }
+  if (!proposal) lastProposalSignature = '';
+  card.hidden = !proposal;
+
+  const enabled = $('memory-enabled') as HTMLInputElement;
+  enabled.checked = memory.enabled;
+  if (settingsOpen) {
+    const sync = JSON.stringify(memory);
+    if (sync !== lastMemorySignature) {
+      lastMemorySignature = sync;
+      void loadMemoryList();
+    }
+  }
+  if (!memory.storageEncrypted) {
+    $('memory-error').textContent = '系统加密不可用：本次记忆只在会话内有效';
+  }
+}
+
+let lastMemorySignature = '';
+
+function renderMemoryList(): void {
+  const container = $('memory-list');
+  container.innerHTML = '';
+  if (memoryEntries.length === 0) {
+    container.textContent = '还没有保存的记忆。对麦克风或输入框说「记住：…」，确认后才会保存。';
+    container.className = 'hint';
+    return;
+  }
+  container.className = '';
+  for (const entry of memoryEntries) {
+    const item = document.createElement('div');
+    item.className = 'memory-item';
+    const content = document.createElement('span');
+    content.className = `content${entry.enabled ? '' : ' disabled'}`;
+    content.textContent = `${entry.kind === 'preference' ? '偏好' : entry.kind === 'nickname' ? '称呼' : entry.kind === 'goal' ? '目标' : '事实'}：${entry.content}`;
+    content.title = entry.content;
+    item.append(content);
+
+    const edit = document.createElement('button');
+    edit.textContent = '改';
+    edit.addEventListener('click', async () => {
+      const next = window.prompt('修改记忆内容', entry.content);
+      if (next === null || next.trim() === '' || next === entry.content) return;
+      const result = await api.memory.update({ id: entry.id, content: next.trim() });
+      if (!result.ok) setNote(`修改失败：${result.error ?? '未知原因'}`, true);
+      await loadMemoryList();
+    });
+    const toggle = document.createElement('button');
+    toggle.textContent = entry.enabled ? '停用' : '启用';
+    toggle.addEventListener('click', async () => {
+      await api.memory.setActive(entry.id, !entry.enabled);
+      await loadMemoryList();
+    });
+    const remove = document.createElement('button');
+    remove.textContent = '删除';
+    remove.addEventListener('click', async () => {
+      await api.memory.remove(entry.id);
+      setNote('已删除该记忆，之后不会再引用。');
+      await loadMemoryList();
+    });
+    item.append(edit, toggle, remove);
+    container.append(item);
+  }
+}
+
+async function loadMemoryList(): Promise<void> {
+  memoryEntries = await api.memory.list();
+  renderMemoryList();
 }
 
 function renderTranscript(entries: TranscriptEntry[], active: boolean): void {
@@ -332,7 +417,43 @@ async function loadConfig(): Promise<void> {
 $('settings-toggle').addEventListener('click', async () => {
   settingsOpen = !settingsOpen;
   $('settings').classList.toggle('open', settingsOpen);
-  if (settingsOpen) await loadConfig();
+  if (settingsOpen) {
+    await loadConfig();
+    await loadMemoryList();
+  }
+});
+
+// ------------------------------------------------------------------ 记忆确认与管理
+
+$('memory-confirm').addEventListener('click', async () => {
+  const content = ($('memory-proposal-content') as HTMLTextAreaElement).value.trim();
+  const kind = ($('memory-proposal-kind') as HTMLSelectElement).value;
+  const result = await api.memory.confirm({ content, kind });
+  if (!result.ok) {
+    $('memory-error').textContent = result.error ?? '保存失败';
+    return;
+  }
+  setNote('已保存这条记忆；之后需要时会被引用。');
+  await loadMemoryList();
+});
+
+$('memory-reject').addEventListener('click', async () => {
+  await api.memory.reject();
+  setNote('已放弃这条记忆，不会保存。');
+});
+
+$('memory-enabled').addEventListener('change', async () => {
+  const enabled = ($('memory-enabled') as HTMLInputElement).checked;
+  await api.memory.setEnabled(enabled);
+  setNote(enabled ? '长期记忆已开启。' : '长期记忆已关闭：不再读取也不再新增，已有条目仍在本机。');
+  await loadMemoryList();
+});
+
+$('memory-clear').addEventListener('click', async () => {
+  if (!window.confirm('确认清空全部长期记忆？这会同时清空相关短期上下文，且不可撤销。')) return;
+  const result = await api.memory.clear();
+  setNote(`已清空 ${result.removed} 条记忆。`);
+  await loadMemoryList();
 });
 
 $('save-model').addEventListener('click', async () => {

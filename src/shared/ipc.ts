@@ -8,10 +8,13 @@ import type { Capabilities, PetEvent, XmCommand } from './protocol.ts';
 import type { AppSettings, PetSnapshot } from './state.ts';
 import type { ChatStatus, ModelConfigInput, ModelConfigView } from './chat.ts';
 import type { VoiceStatus } from './voice.ts';
+import type { MemoryStatus } from './memory.ts';
+import type { MemoryEntry } from './memory.ts';
 
 export type { AppSettings, PetSnapshot } from './state.ts';
 export type { ChatStatus, ModelConfigInput, ModelConfigView, TranscriptEntry, TranscriptRole, ImageAttachment } from './chat.ts';
 export type { VoiceStatus } from './voice.ts';
+export type { MemoryStatus, MemoryEntry, MemoryProposal, MemoryKind } from './memory.ts';
 
 export const IPC = {
   petReady: 'pet:ready',
@@ -53,6 +56,14 @@ export const IPC = {
   voiceStop: 'voice:stop',
   petSpeechEnded: 'pet:speech-ended',
   hostSetSpeechConfig: 'host:set-speech-config',
+  memoryList: 'memory:list',
+  memoryConfirm: 'memory:confirm',
+  memoryReject: 'memory:reject',
+  memoryUpdate: 'memory:update',
+  memoryRemove: 'memory:remove',
+  memoryClear: 'memory:clear',
+  memorySetActive: 'memory:set-active',
+  memorySetEnabled: 'memory:set-enabled',
   labListSources: 'lab:list-sources',
   labCapture: 'lab:capture',
   labRecordSent: 'lab:record-sent',
@@ -85,6 +96,8 @@ export interface HostStatus {
   chat: ChatStatus;
   /** 语音状态（W-17/W-18）：播报队列与最近错误，不含音频数据。 */
   voice: VoiceStatus;
+  /** 长期记忆状态（W-21）：条目计数、待确认卡片与加密可用性。 */
+  memory: MemoryStatus;
 }
 
 export interface DragPayload {
@@ -138,6 +151,17 @@ export interface XiaomuApi {
     /** 取播报音频（只在内存里，按 audioRef 一次性使用）。 */
     getAudio(audioRef: string): Promise<{ dataUrl: string; mime: string } | null>;
     stop(): Promise<HostStatus>;
+  };
+  memory: {
+    list(): Promise<MemoryEntry[]>;
+    /** 确认待处理卡片（可带用户编辑后的内容）。 */
+    confirm(input: { content: string; kind: string }): Promise<{ ok: boolean; error?: string }>;
+    reject(): Promise<void>;
+    update(input: { id: string; content: string }): Promise<{ ok: boolean; error?: string }>;
+    remove(id: string): Promise<{ ok: boolean }>;
+    clear(): Promise<{ ok: boolean; removed: number }>;
+    setActive(id: string, active: boolean): Promise<{ ok: boolean }>;
+    setEnabled(enabled: boolean): Promise<HostStatus>;
   };
   host: {
     getState(): Promise<HostStatus>;

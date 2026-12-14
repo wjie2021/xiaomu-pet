@@ -21,6 +21,9 @@ import type { DailyUsage } from '../shared/usage.ts';
 import type { ImageAttachment } from '../shared/chat.ts';
 import { isOverBudget, type UsageOutcome } from '../core/safety/usage.ts';
 import { nullLogger, type Logger } from '../core/safety/log.ts';
+import { MemoryStore, MemoryValidationError } from '../core/memory/store.ts';
+import type { MemoryEntry, MemoryKind, MemoryProposal, MemoryStatus } from '../shared/memory.ts';
+import { MEMORY_KIND_LABEL, MEMORY_KINDS } from '../shared/memory.ts';
 import type { PetService } from './pet-service.ts';
 import type { SettingsStore } from './settings-store.ts';
 import type { CredentialStore } from './credentials.ts';
@@ -36,9 +39,13 @@ export interface ConversationServiceOptions {
   store: SettingsStore;
   credentials: CredentialStore;
   usage: UsageTracker;
+  memory: MemoryStore;
+  memoryStorageEncrypted: () => boolean;
   logger?: Logger;
   onStatusChanged: () => void;
   onPetEvent?: (events: PetEvent[]) => void;
+  /** 记忆变化后由宿主落盘并广播。 */
+  onMemoryChanged?: () => void;
   /** 冒烟/离线模式：强制模拟服务，不读密钥。 */
   forceMock?: boolean;
   mockChunkDelayMs?: number;
@@ -51,6 +58,9 @@ export class ConversationService {
   private readonly store: SettingsStore;
   private readonly credentials: CredentialStore;
   private readonly usage: UsageTracker;
+  private readonly memory: MemoryStore;
+  private readonly memoryStorageEncrypted: () => boolean;
+  private readonly onMemoryChanged: () => void;
   private readonly logger: Logger;
   private readonly onStatusChanged: () => void;
   private readonly onPetEvent?: (events: PetEvent[]) => void;
@@ -72,6 +82,7 @@ export class ConversationService {
   private commandCounter = 0;
   private currentTurnId: string | null = null;
   private turnStartedAt = 0;
+  private pendingProposal: MemoryProposal | null = null;
   private pendingImage: (ImageAttachment & { dataUrl: string; mime: string }) | null = null;
   private lastSubmittedImage: (ImageAttachment & { dataUrl: string; mime: string }) | null = null;
   private idleTimer: NodeJS.Timeout | null = null;
@@ -84,6 +95,9 @@ export class ConversationService {
     this.store = options.store;
     this.credentials = options.credentials;
     this.usage = options.usage;
+    this.memory = options.memory;
+    this.memoryStorageEncrypted = options.memoryStorageEncrypted;
+    this.onMemoryChanged = options.onMemoryChanged ?? (() => undefined);
     this.logger = options.logger ?? nullLogger;
     this.onStatusChanged = options.onStatusChanged;
     this.onPetEvent = options.onPetEvent;
@@ -131,9 +145,9 @@ export class ConversationService {
       this.logger.info('chat.fresh_image_hint');
     }
 
-    const result = this.session.submit(
-      text,
-      this.pendingImage
+    const memoryNotes = this.memory.relevant(text).map((entry) => `${MEMORY_KIND_LABEL[entry.kind]}：${entry.content}`);
+    const result = this.session.submit(text, {
+      ...(this.pendingImage
         ? {
             image: {
               dataUrl: this.pendingImage.dataUrl,
@@ -142,15 +156,145 @@ export class ConversationService {
               sourceLabel: this.pendingImage.sourceLabel,
             },
           }
-        : {},
-    );
+        : {}),
+      memoryNotes,
+    });
     if (result.ok) {
       // 截图只随这一轮发送：提交成功后立刻从待发送状态移除（VIS-01 一次性授权）。
       this.lastSubmittedImage = this.pendingImage;
       this.pendingImage = null;
+      this.maybeProposeMemory(text);
       this.onStatusChanged();
     }
     return result;
+  }
+
+  /** 用户明确说「记住…」时生成待确认卡片；不直接写入（MEM-02）。 */
+  private maybeProposeMemory(userText: string): void {
+    const extracted = extractRememberRequest(userText);
+    if (!extracted) return;
+    try {
+      this.pendingProposal = this.memory.propose(extracted.kind, extracted.content, userText.slice(0, 40));
+      this.pushTranscript({
+        role: 'system',
+        text: `想记住这条吗？确认后才会保存：「${this.pendingProposal.content}」（可以先修改内容）。`,
+        turnId: 'memory',
+        final: true,
+      });
+      this.logger.info('memory.proposed', { kind: this.pendingProposal.kind });
+    } catch (error) {
+      const message = error instanceof MemoryValidationError ? error.message : '这条内容无法保存为记忆';
+      this.pendingProposal = null;
+      this.pushTranscript({ role: 'error', text: message, turnId: 'memory', final: true, errorCode: 'memory_rejected', retryable: false });
+      this.logger.info('memory.proposal_rejected', {
+        errorCode: error instanceof MemoryValidationError ? error.code : 'unknown',
+      });
+    }
+    this.onStatusChanged();
+  }
+
+  memoryStatus(): MemoryStatus {
+    return {
+      enabled: this.memory.isEnabled(),
+      total: this.memory.list().length,
+      active: this.memory.active().length,
+      pending: this.pendingProposal ? { ...this.pendingProposal } : null,
+      storageEncrypted: this.memoryStorageEncrypted(),
+    };
+  }
+
+  listMemories(): MemoryEntry[] {
+    return this.memory.list();
+  }
+
+  /** 确认待处理卡片（content 为用户在卡片里编辑后的内容）。 */
+  confirmMemory(input: { content: string; kind: string }): { ok: boolean; error?: string } {
+    if (!this.pendingProposal) return { ok: false, error: '没有待确认的记忆' };
+    try {
+      const kind = (MEMORY_KINDS as readonly string[]).includes(input.kind)
+        ? (input.kind as MemoryKind)
+        : this.pendingProposal.kind;
+      const entry = this.memory.add({ kind, content: input.content, ...(this.pendingProposal.hint ? { hint: this.pendingProposal.hint } : {}) });
+      this.pendingProposal = null;
+      this.onMemoryChanged();
+      this.pushTranscript({ role: 'system', text: `已保存记忆：${MEMORY_KIND_LABEL[entry.kind]}：${entry.content}`, turnId: 'memory', final: true });
+      this.logger.info('memory.confirmed', { kind: entry.kind });
+      this.onStatusChanged();
+      return { ok: true };
+    } catch (error) {
+      const message = error instanceof MemoryValidationError ? error.message : '保存失败';
+      this.logger.info('memory.confirm_failed', {
+        errorCode: error instanceof MemoryValidationError ? error.code : 'unknown',
+      });
+      return { ok: false, error: message };
+    }
+  }
+
+  rejectMemory(): void {
+    if (!this.pendingProposal) return;
+    this.pendingProposal = null;
+    this.pushTranscript({ role: 'system', text: '已放弃这条记忆，不会保存。', turnId: 'memory', final: true });
+    this.logger.info('memory.rejected');
+    this.onStatusChanged();
+  }
+
+  updateMemory(id: string, content: string): { ok: boolean; error?: string } {
+    try {
+      this.memory.update(id, content);
+      this.onMemoryChanged();
+      this.onStatusChanged();
+      return { ok: true };
+    } catch (error) {
+      const message = error instanceof MemoryValidationError ? error.message : '更新失败';
+      return { ok: false, error: message };
+    }
+  }
+
+  removeMemory(id: string): boolean {
+    const removed = this.memory.remove(id);
+    if (removed) {
+      // 删除传播：让短期上下文失效，下一次请求不再注入已删内容（MEM-03）。
+      this.session.clearForMemoryChange();
+      this.onMemoryChanged();
+      this.pushTranscript({ role: 'system', text: '已删除这条记忆，相关的短期上下文也已清空。', turnId: 'memory', final: true });
+      this.logger.info('memory.removed');
+      this.onStatusChanged();
+    }
+    return removed;
+  }
+
+  clearMemories(): number {
+    const removed = this.memory.clear();
+    this.session.clearForMemoryChange();
+    this.onMemoryChanged();
+    this.pushTranscript({ role: 'system', text: `已清空 ${removed} 条长期记忆，短期上下文也已清空。`, turnId: 'memory', final: true });
+    this.logger.info('memory.cleared', { count: removed });
+    this.onStatusChanged();
+    return removed;
+  }
+
+  setMemoryActive(id: string, active: boolean): boolean {
+    try {
+      this.memory.setActive(id, active);
+      this.onMemoryChanged();
+      this.logger.info('memory.set_active', { ok: active });
+      this.onStatusChanged();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  setMemoryEnabled(enabled: boolean): void {
+    this.memory.setEnabled(enabled);
+    if (!enabled) {
+      this.pendingProposal = null;
+      this.session.clearForMemoryChange();
+      this.pushTranscript({ role: 'system', text: '长期记忆已关闭：不再读取也不再新增；已有条目仍保存在本机。', turnId: 'memory', final: true });
+    }
+    this.onMemoryChanged();
+    this.logger.info('memory.enabled_changed', { ok: enabled });
+    this.onStatusChanged();
   }
 
   stop(): void {
@@ -575,4 +719,23 @@ export class ConversationService {
       this.transcript.splice(0, this.transcript.length - this.transcriptLimit);
     }
   }
+}
+
+/**
+ * 规则式提取「记住…」请求（V0.4 基线）。
+ * 只处理用户明确说记住的句子；模型主动建议记忆留到后续版本。
+ */
+export function extractRememberRequest(userText: string): { kind: MemoryKind; content: string } | null {
+  const match = /(?:请)?(?:帮我)?(?:记住|记一下|记下)(?:这点|这个|一下)?[：:，,\s]*(.+)$/.exec(userText.trim());
+  if (!match?.[1]) return null;
+  const content = match[1].replace(/^(这点|这个)[：:，,\s]*/, '').trim();
+  if (!content) return null;
+  const kind: MemoryKind = /称呼|叫我|我的名字/.test(content)
+    ? 'nickname'
+    : /以后|每次|都|先给|风格|偏好/.test(content)
+      ? 'preference'
+      : /目标|计划|每天|本周|这周|坚持/.test(content)
+        ? 'goal'
+        : 'fact';
+  return { kind, content };
 }

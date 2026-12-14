@@ -62,7 +62,7 @@ export interface ChatStatus {
   /** 上一张截图的文字摘要（不含图像），新会话/空闲到期后清空。 */
   lastVisionSummary: { capturedAt: string; sourceLabel: string; text: string } | null;
   /** 最近一次请求形状（供诊断与 A12 载荷检查，不含正文）。 */
-  lastRequest: { hasImage: boolean; messageCount: number; systemCount: number } | null;
+  lastRequest: { hasImage: boolean; messageCount: number; systemCount: number; memoryCount: number } | null;
   transcript: TranscriptEntry[];
 }
 

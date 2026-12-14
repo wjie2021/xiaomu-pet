@@ -506,8 +506,82 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
       '日志只有 voice.transcribed（字数）与播报事件',
     );
 
-    // 语音面板截图（证据）：只有我们自己的 UI 与测试文本
-    petApp.openBubble();
+    // W-21/W-22/W-23：长期记忆（MEM-02/03）
+    // 1) 口令/支付类内容拒绝写入
+    conversation.newSession();
+    const secretSend = conversation.send('记住：我的密码是 abc123');
+    await waitFor(() => !conversation.status().active, 8000);
+    add(
+      'memory-secret-rejected',
+      secretSend.ok && petApp.status().memory.pending === null && petApp.listMemories().length === 0 &&
+        conversation.status().transcript.some((entry) => entry.role === 'error' && entry.errorCode === 'memory_rejected'),
+      '口令不写入长期记忆',
+    );
+
+    // 2) 明确要求记住 → 生成待确认卡片 → 用户编辑后确认才写入
+    conversation.send('记住：以后先给结论');
+    await waitFor(() => !conversation.status().active, 8000);
+    const proposal = petApp.status().memory.pending;
+    add(
+      'memory-propose-pending',
+      !!proposal && proposal.content.includes('先给结论') && petApp.listMemories().length === 0,
+      `pending=${proposal?.content ?? 'null'}`,
+    );
+    const memoryConfirmed = petApp.confirmMemory({ content: '以后回答先给结论，再补充理由', kind: 'preference' });
+    add(
+      'memory-confirm-save',
+      memoryConfirmed.ok && petApp.listMemories().length === 1 && petApp.status().memory.pending === null,
+      `ok=${memoryConfirmed.ok} entries=${petApp.listMemories().length}`,
+    );
+
+    // 3) 下一轮请求注入记忆；删除后短期上下文失效且不再注入
+    conversation.send('这个配置该怎么设？');
+    await waitFor(() => !conversation.status().active, 8000);
+    add(
+      'memory-injected',
+      (conversation.status().lastRequest?.memoryCount ?? 0) >= 1,
+      `memoryCount=${conversation.status().lastRequest?.memoryCount ?? 0}`,
+    );
+
+    // 4) 加密落盘：文件存在且不含明文内容
+    const memoryFile = path.join(userDataDir, 'memory.bin');
+    const memoryBytes = existsSync(memoryFile) ? readFileSync(memoryFile) : Buffer.alloc(0);
+    add(
+      'memory-encrypted-at-rest',
+      memoryBytes.length > 0 && !memoryBytes.includes(Buffer.from('先给结论', 'utf8')),
+      `file=${path.basename(memoryFile)} bytes=${memoryBytes.length}`,
+    );
+
+    const entryId = petApp.listMemories()[0]?.id ?? '';
+    const removed = petApp.removeMemory(entryId);
+    const clearedByDelete = conversation.status().contextTurns === 0;
+    conversation.send('刚才说过的偏好是什么？');
+    await waitFor(() => !conversation.status().active, 8000);
+    add(
+      'memory-delete-propagates',
+      removed.ok &&
+        clearedByDelete &&
+        petApp.listMemories().length === 0 &&
+        (conversation.status().lastRequest?.memoryCount ?? -1) === 0,
+      `removed=${removed.ok} 删除后上下文清空=${clearedByDelete} memoryCount=${conversation.status().lastRequest?.memoryCount ?? -1}`,
+    );
+
+    // 5) 关闭长期记忆：既不读取也不新增
+    conversation.send('记住：我喜欢深色主题');
+    await waitFor(() => !conversation.status().active, 8000);
+    petApp.confirmMemory({ content: '喜欢深色主题', kind: 'preference' });
+    petApp.setMemoryEnabledGlobal(false);
+    conversation.send('我上次说的偏好是什么？');
+    await waitFor(() => !conversation.status().active, 8000);
+    add(
+      'memory-global-off',
+      !petApp.status().memory.enabled && (conversation.status().lastRequest?.memoryCount ?? -1) === 0,
+      `enabled=${petApp.status().memory.enabled} memoryCount=${conversation.status().lastRequest?.memoryCount ?? -1}`,
+    );
+    petApp.setMemoryEnabledGlobal(true);
+    petApp.clearMemories();
+
+    // 语音面板截图（证据）：只有我们自己的 UI 与测试文本    petApp.openBubble();
     await sleep(700);
     if (petApp.windows.bubble) {
       const voiceUi = await petApp.windows.bubble.capturePage();

@@ -236,6 +236,61 @@
         border-color: var(--error);
         color: var(--error);
       }
+      .memory-card {
+        background: #24323a;
+        border: 1px solid #3a5560;
+        border-radius: 10px;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .memory-card[hidden] {
+        display: none;
+      }
+      .memory-card textarea {
+        min-height: 40px;
+        background: var(--panel);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 8px;
+        font: inherit;
+        resize: vertical;
+      }
+      .memory-item {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 5px 8px;
+        margin-top: 4px;
+        font-size: 12px;
+      }
+      .memory-item .content {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .memory-item .content.disabled {
+        color: var(--muted);
+        text-decoration: line-through;
+      }
+      .memory-item button {
+        background: transparent;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        border-radius: 6px;
+        padding: 1px 6px;
+        cursor: pointer;
+        font-size: 11px;
+      }
+      .memory-item button:hover {
+        border-color: var(--accent);
+        color: var(--text);
+      }
       #settings label {
         font-size: 11px;
         color: var(--muted);
@@ -296,6 +351,22 @@
       <div id="note" class="meta-line"></div>
       <div class="row"><span class="meta-line" id="voice-line"></span></div>
 
+      <div id="memory-proposal" class="memory-card" hidden>
+        <div class="meta-line">想记住这条吗？确认后才会保存，可以先修改内容：</div>
+        <textarea id="memory-proposal-content" rows="2"></textarea>
+        <div class="row">
+          <select id="memory-proposal-kind">
+            <option value="preference">表达偏好</option>
+            <option value="nickname">称呼</option>
+            <option value="goal">持续目标</option>
+            <option value="fact">其他事实</option>
+          </select>
+          <button class="action primary" id="memory-confirm">确认保存</button>
+          <button class="action" id="memory-reject">不要</button>
+          <span class="meta-line" id="memory-error"></span>
+        </div>
+      </div>
+
       <div id="settings">
         <div class="hint" id="settings-hint"></div>
         <label for="base-url">服务地址（OpenAI 兼容，例如 https://api.example.com/v1）</label>
@@ -324,6 +395,12 @@
           <input id="tts-voice" placeholder="alloy" spellcheck="false" />
           <button class="action" id="save-speech">保存语音配置</button>
         </div>
+        <div class="hint">长期记忆：只保存你确认过的内容（称呼/偏好/目标），不保存口令、支付或证件信息。</div>
+        <div class="row">
+          <label class="hint"><input type="checkbox" id="memory-enabled" /> 启用长期记忆</label>
+          <button class="action danger" id="memory-clear">清空全部记忆</button>
+        </div>
+        <div id="memory-list"></div>
       </div>
     </footer>
 

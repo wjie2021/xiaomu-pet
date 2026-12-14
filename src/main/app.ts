@@ -50,6 +50,9 @@ import { CredentialStore } from './credentials.ts';
 import { createFileLogger, type FileLogSink } from './logger.ts';
 import { UsageStore } from './usage-store.ts';
 import { VoiceService } from './voice-service.ts';
+import { MemoryStore } from '../core/memory/store.ts';
+import { MemoryRepository } from './memory-repository.ts';
+import type { MemoryEntry, MemoryStatus } from '../shared/memory.ts';
 import { MockSpeechToText, MockTextToSpeech, wavTone } from '../core/adapters/speech.ts';
 import { OpenAiCompatibleSpeechToText, OpenAiCompatibleTextToSpeech } from '../core/adapters/openai-speech.ts';
 import { createEmptyVoiceStatus, type VoiceStatus } from '../shared/voice.ts';
@@ -84,6 +87,8 @@ export class PetApp {
   private readonly logger: Logger;
   private readonly logSink: FileLogSink;
   private readonly usageStore: UsageStore;
+  private readonly memoryStore: MemoryStore;
+  private readonly memoryRepository: MemoryRepository;
   private conversation: ConversationService | null = null;
   private voice: VoiceService | null = null;
   private readyForBroadcast = false;
@@ -124,11 +129,14 @@ export class PetApp {
     this.logger = logging.logger;
     this.logSink = logging.sink;
     this.usageStore = new UsageStore(app.getPath('userData'));
+    this.memoryRepository = new MemoryRepository(app.getPath('userData'));
+    this.memoryStore = new MemoryStore(this.memoryRepository.load());
     const droppedCredentials = this.store.droppedCredentials;
     if (droppedCredentials.length > 0) {
       this.logger.warn('settings.credentials_dropped', { count: droppedCredentials.length });
     }
     const saved = this.store.get();
+    this.memoryStore.setEnabled(saved.memoryEnabled);
     const currentSkinId =
       saved.skinId && this.skins.some((skin) => skin.manifest.id === saved.skinId)
         ? saved.skinId
@@ -142,6 +150,9 @@ export class PetApp {
       store: this.store,
       credentials: this.credentials,
       usage: this.usageStore,
+      memory: this.memoryStore,
+      memoryStorageEncrypted: () => this.memoryRepository.encryptionAvailable(),
+      onMemoryChanged: () => this.persistMemory(),
       logger: this.logger,
       forceMock: this.smoke,
       mockChunkDelayMs: this.smoke ? 8 : 25,
@@ -243,6 +254,7 @@ export class PetApp {
     pendingCapture: boolean;
     chatPendingImage: boolean;
     voice: VoiceStatus;
+    memory: MemoryStatus;
   } {
     return {
       ignoreMouse: this.ignoreMouse,
@@ -257,6 +269,7 @@ export class PetApp {
       pendingCapture: this.pendingPreview !== null,
       chatPendingImage: this.conversation?.hasPendingImage() ?? false,
       voice: this.voiceStatus(),
+      memory: this.memoryStatus(),
     };
   }
 
@@ -276,7 +289,76 @@ export class PetApp {
       recovered: this.recovered,
       chat: this.chatStatus(),
       voice: this.voiceStatus(),
+      memory: this.memoryStatus(),
     };
+  }
+
+  private memoryStatus(): MemoryStatus {
+    return (
+      this.conversation?.memoryStatus() ?? {
+        enabled: this.memoryStore.isEnabled(),
+        total: this.memoryStore.list().length,
+        active: this.memoryStore.active().length,
+        pending: null,
+        storageEncrypted: this.memoryRepository.encryptionAvailable(),
+      }
+    );
+  }
+
+  private persistMemory(): void {
+    const saved = this.memoryRepository.save(this.memoryStore.toJSON());
+    if (!saved) {
+      this.logger.warn('memory.persist_failed', { stage: 'encryption_unavailable' });
+    }
+    this.broadcast();
+  }
+
+  listMemories(): MemoryEntry[] {
+    return this.conversation?.listMemories() ?? this.memoryStore.list();
+  }
+
+  confirmMemory(input: { content: string; kind: string }): { ok: boolean; error?: string } {
+    const result = this.conversation?.confirmMemory(input) ?? { ok: false, error: '记忆服务未就绪' };
+    this.broadcast();
+    return result;
+  }
+
+  rejectMemory(): void {
+    this.conversation?.rejectMemory();
+    this.broadcast();
+  }
+
+  updateMemory(input: { id: string; content: string }): { ok: boolean; error?: string } {
+    const result = this.conversation?.updateMemory(input.id, input.content) ?? { ok: false, error: '记忆服务未就绪' };
+    this.broadcast();
+    return result;
+  }
+
+  removeMemory(id: string): { ok: boolean } {
+    const removed = this.conversation?.removeMemory(id) ?? false;
+    this.broadcast();
+    return { ok: removed };
+  }
+
+  clearMemories(): { ok: boolean; removed: number } {
+    const removed = this.conversation?.clearMemories() ?? 0;
+    this.broadcast();
+    return { ok: true, removed };
+  }
+
+  setMemoryActive(id: string, active: boolean): { ok: boolean } {
+    const ok = this.conversation?.setMemoryActive(id, active) ?? false;
+    this.broadcast();
+    return { ok };
+  }
+
+  setMemoryEnabledGlobal(enabled: boolean): HostStatus {
+    this.conversation?.setMemoryEnabled(enabled);
+    this.store.patch({ memoryEnabled: enabled });
+    this.logger.info('memory.enabled_changed', { ok: enabled });
+    this.memoryRepository.save(this.memoryStore.toJSON());
+    this.broadcast();
+    return this.status();
   }
 
   private chatStatus(): ChatStatus {
@@ -1143,6 +1225,18 @@ export class PetApp {
         ttsVoice: String(input?.ttsVoice ?? ''),
       }),
     );
+    ipcMain.handle(IPC.memoryList, () => this.listMemories());
+    ipcMain.handle(IPC.memoryConfirm, (_event, input: { content?: string; kind?: string }) =>
+      this.confirmMemory({ content: String(input?.content ?? ''), kind: String(input?.kind ?? 'fact') }),
+    );
+    ipcMain.handle(IPC.memoryReject, () => this.rejectMemory());
+    ipcMain.handle(IPC.memoryUpdate, (_event, input: { id?: string; content?: string }) =>
+      this.updateMemory({ id: String(input?.id ?? ''), content: String(input?.content ?? '') }),
+    );
+    ipcMain.handle(IPC.memoryRemove, (_event, id: string) => this.removeMemory(String(id)));
+    ipcMain.handle(IPC.memoryClear, () => this.clearMemories());
+    ipcMain.handle(IPC.memorySetActive, (_event, id: string, active: boolean) => this.setMemoryActive(String(id), active === true));
+    ipcMain.handle(IPC.memorySetEnabled, (_event, enabled: boolean) => this.setMemoryEnabledGlobal(enabled === true));
     ipcMain.handle(IPC.chatClearImage, () => {
       this.conversation?.clearPendingImage('user');
       this.broadcast();

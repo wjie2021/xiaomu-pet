@@ -12,9 +12,9 @@ const srcDir = path.join(root, 'src');
 const rules = [
   {
     id: 'P-CRED',
-    describe: 'safeStorage 只允许出现在 src/main/credentials.ts',
+    describe: 'safeStorage 只允许出现在主进程的凭据/记忆加密模块',
     test: (rel, text) => {
-      if (rel === 'main/credentials.ts') return [];
+      if (rel === 'main/credentials.ts' || rel === 'main/memory-repository.ts') return [];
       return text.includes('safeStorage') ? ['safeStorage'] : [];
     },
   },

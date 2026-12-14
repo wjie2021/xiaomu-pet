@@ -29,6 +29,8 @@ export interface AppSettings {
   sttModel: string | null;
   ttsModel: string | null;
   ttsVoice: string | null;
+  /** 长期记忆总开关；关闭后不读取也不新增（MEM-03）。 */
+  memoryEnabled: boolean;
 }
 
 export type PetVisualState = 'idle' | 'listen' | 'think' | 'speak' | 'error';

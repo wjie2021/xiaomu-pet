@@ -30,6 +30,16 @@ const api: XiaomuApi = {
     getAudio: (audioRef) => ipcRenderer.invoke(IPC.voiceGetAudio, audioRef),
     stop: () => ipcRenderer.invoke(IPC.voiceStop) as Promise<HostStatus>,
   },
+  memory: {
+    list: () => ipcRenderer.invoke(IPC.memoryList),
+    confirm: (input) => ipcRenderer.invoke(IPC.memoryConfirm, input) as Promise<{ ok: boolean; error?: string }>,
+    reject: () => ipcRenderer.invoke(IPC.memoryReject) as Promise<void>,
+    update: (input) => ipcRenderer.invoke(IPC.memoryUpdate, input) as Promise<{ ok: boolean; error?: string }>,
+    remove: (id) => ipcRenderer.invoke(IPC.memoryRemove, id) as Promise<{ ok: boolean }>,
+    clear: () => ipcRenderer.invoke(IPC.memoryClear) as Promise<{ ok: boolean; removed: number }>,
+    setActive: (id, active) => ipcRenderer.invoke(IPC.memorySetActive, id, active) as Promise<{ ok: boolean }>,
+    setEnabled: (enabled) => ipcRenderer.invoke(IPC.memorySetEnabled, enabled) as Promise<HostStatus>,
+  },
   host: {
     getState: () => ipcRenderer.invoke(IPC.hostGetState) as Promise<HostStatus>,
     send: (command) => ipcRenderer.invoke(IPC.hostCommand, command),
