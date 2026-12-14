@@ -1,6 +1,6 @@
 # 小沐 Xiaomu Pet｜进度看板
 
-版本：0.5 · 更新 2026-12-14 · 关联：[开发计划](development-plan.md)、[工作区治理](workspace-governance.md)
+版本：0.9 · 更新 2026-12-14 · 关联：[开发计划](development-plan.md)、[工作区治理](workspace-governance.md)、[项目交付总览](project-summary.md)
 
 状态：`todo`（未开始）· `in-progress`（进行中）· `blocked`（阻塞）· `done`（完成）
 
