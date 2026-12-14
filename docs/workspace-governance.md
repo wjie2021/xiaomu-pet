@@ -80,7 +80,7 @@ renderer / main / preload  ──▶  core  ──▶  shared
 | P-CRED | `safeStorage` 只允许出现在 `src/main/credentials.ts` |
 | P-NET | `fetch` / `XMLHttpRequest` / `net.request` 只允许出现在 `src/core/adapters/` |
 | P-CAPTURE | `desktopCapturer` 只允许出现在 `src/main/app.ts` |
-| P-MEDIA | `getUserMedia` 只允许出现在平台样机 `src/renderer/lab/` |
+| P-MEDIA | `getUserMedia` 只允许出现在对话面板（按住说话）与平台样机 `src/renderer/lab/` |
 | P-CLIP | 不读取剪贴板（`clipboard.*` / `readText` / `readHTML`） |
 | P-AUTH | `authorization` 鉴权头只允许出现在模型适配器 |
 
