@@ -1,0 +1,2992 @@
+{
+  "generatedAt": "2026-12-14T04:43:05.211Z",
+  "userDataDir": "C:\\Users\\123\\AppData\\Local\\Temp\\xiaomu-smoke-229048",
+  "passed": true,
+  "checks": [
+    {
+      "name": "capabilities",
+      "ok": true,
+      "detail": "skin=xiaomu-example actions=idle,listen,think,speak,nod,error"
+    },
+    {
+      "name": "frame-url",
+      "ok": true,
+      "detail": "file:///D:/0my/github/xiaomu-pet/release/xiaomu-pet-1.0.0-rc.1-win32-x64/resources/app/skins/xiaomu-example/frames/idle-2.png"
+    },
+    {
+      "name": "bounds-on-screen",
+      "ok": true,
+      "detail": "bounds={\"x\":864,\"y\":420,\"width\":192,\"height\":192} displays=显示器 1@1x"
+    },
+    {
+      "name": "always-on-top",
+      "ok": true,
+      "detail": "isAlwaysOnTop=true"
+    },
+    {
+      "name": "transparent-render",
+      "ok": true,
+      "detail": "cornerAlpha=0 opaqueRatio=0.306 size=192x192"
+    },
+    {
+      "name": "idle-memory",
+      "ok": true,
+      "detail": "288.6 MB / 3 个进程（单只宠物待机，门槛 300MB）| Browser=130.0MB Utility=69.8MB Tab=88.8MB"
+    },
+    {
+      "name": "idle-cpu-sample",
+      "ok": true,
+      "detail": "短时平均 0.13%（sanity 上限 10%；30 分钟长跑门槛 ≤2% 见 acceptance-v1.0-rc）"
+    },
+    {
+      "name": "command-think",
+      "ok": true,
+      "detail": "think"
+    },
+    {
+      "name": "bubble-text",
+      "ok": true,
+      "detail": "先给结论：选「仅预览」。"
+    },
+    {
+      "name": "sound-once",
+      "ok": true,
+      "detail": "soundPlayed=1 duplicate=1"
+    },
+    {
+      "name": "skin-switch",
+      "ok": true,
+      "detail": "skin=xiaomu-test-b actions=idle,listen,think,speak"
+    },
+    {
+      "name": "skin-render-differs",
+      "ok": true,
+      "detail": "a=2037B b=2047B"
+    },
+    {
+      "name": "missing-action-fallback",
+      "ok": true,
+      "detail": "unsupported_action=1"
+    },
+    {
+      "name": "recover-offscreen",
+      "ok": true,
+      "detail": "bounds={\"x\":1720,\"y\":100,\"width\":192,\"height\":192} recovered=true"
+    },
+    {
+      "name": "settings-persisted",
+      "ok": true,
+      "detail": "C:\\Users\\123\\AppData\\Local\\Temp\\xiaomu-smoke-229048\\settings.json"
+    },
+    {
+      "name": "capture-sources",
+      "ok": true,
+      "detail": "screens=1 windows=6"
+    },
+    {
+      "name": "capture-result",
+      "ok": true,
+      "detail": "1920x1080"
+    },
+    {
+      "name": "bubble-window",
+      "ok": true,
+      "detail": "对话面板已打开"
+    },
+    {
+      "name": "chat-mock-reply",
+      "ok": true,
+      "detail": "isMock=true model=mock:demo text=先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流…"
+    },
+    {
+      "name": "chat-drives-bubble",
+      "ok": true,
+      "detail": "bubble=先给结论：这是模拟服务返回的示例回答。\n\n真实模…"
+    },
+    {
+      "name": "chat-ui-capture",
+      "ok": true,
+      "detail": "404x521"
+    },
+    {
+      "name": "chat-stop-isolates",
+      "ok": true,
+      "detail": "active=false 新增助手消息=0"
+    },
+    {
+      "name": "chat-retry",
+      "ok": true,
+      "detail": "ok=true"
+    },
+    {
+      "name": "chat-new-session",
+      "ok": true,
+      "detail": "contextTurns=0"
+    },
+    {
+      "name": "capture-self-excluded",
+      "ok": true,
+      "detail": "sources=7 screens=1"
+    },
+    {
+      "name": "capture-preview",
+      "ok": true,
+      "detail": "1920x1080 来源=整个屏幕"
+    },
+    {
+      "name": "capture-cancel",
+      "ok": true,
+      "detail": "取消后无待发送截图"
+    },
+    {
+      "name": "capture-confirm",
+      "ok": true,
+      "detail": "pending=整个屏幕"
+    },
+    {
+      "name": "capture-no-request-before-send",
+      "ok": true,
+      "detail": "截图预览与确认都没有触发模型请求"
+    },
+    {
+      "name": "vision-mock-reply",
+      "ok": true,
+      "detail": "withImage=true pending=false"
+    },
+    {
+      "name": "image-retry-blocked",
+      "ok": true,
+      "detail": "ok=false reason=requires-image"
+    },
+    {
+      "name": "capture-paused-refused",
+      "ok": true,
+      "detail": "已暂停：恢复后才能截图"
+    },
+    {
+      "name": "image-ui-capture",
+      "ok": true,
+      "detail": "404x521"
+    },
+    {
+      "name": "image-not-in-log",
+      "ok": true,
+      "detail": "日志只有 capture.preview/capture.attached 事件与尺寸"
+    },
+    {
+      "name": "vision-summary",
+      "ok": true,
+      "detail": "摘要=画面中央有内容区域，右侧有两个按钮（模拟）。… 请求带图=true"
+    },
+    {
+      "name": "fresh-image-hint",
+      "ok": true,
+      "detail": "提示=true 本轮带图=false"
+    },
+    {
+      "name": "payload-text-only",
+      "ok": true,
+      "detail": "消息数=6 系统消息=3"
+    },
+    {
+      "name": "new-session-clears-vision",
+      "ok": true,
+      "detail": "新会话不再携带旧截图摘要"
+    },
+    {
+      "name": "capture-not-on-disk",
+      "ok": true,
+      "detail": "userData 内图片文件=0"
+    },
+    {
+      "name": "audio-not-on-disk",
+      "ok": true,
+      "detail": "userData 内音频文件=0"
+    },
+    {
+      "name": "lock-clears-image",
+      "ok": true,
+      "detail": "锁屏前待发送=true 锁屏后=false"
+    },
+    {
+      "name": "voice-empty-clip",
+      "ok": true,
+      "detail": "ok=false reason=empty"
+    },
+    {
+      "name": "voice-transcribe-send",
+      "ok": true,
+      "detail": "text=（模拟转写）看看这个页面上应该选哪个导出…"
+    },
+    {
+      "name": "voice-speak-start",
+      "ok": true,
+      "detail": "synthesized=13（前 12）"
+    },
+    {
+      "name": "voice-muted-no-speak",
+      "ok": true,
+      "detail": "synthesized=13（静音前 13）"
+    },
+    {
+      "name": "voice-failure-readable",
+      "ok": true,
+      "detail": "reason=network message=网络不可用，语音暂时不可用"
+    },
+    {
+      "name": "voice-stop-clears",
+      "ok": true,
+      "detail": "speaking=false queued=0 新增播报=0"
+    },
+    {
+      "name": "voice-mode-fallback",
+      "ok": true,
+      "detail": "stt=mock:stt tts=mock:tts"
+    },
+    {
+      "name": "voice-tts-failure-degrade",
+      "ok": true,
+      "detail": "文字=先给结论：这是模拟服务返回的示例回答… error=模拟合成服务故障"
+    },
+    {
+      "name": "voice-log-no-content",
+      "ok": true,
+      "detail": "日志只有 voice.transcribed（字数）与播报事件"
+    },
+    {
+      "name": "memory-secret-rejected",
+      "ok": true,
+      "detail": "口令不写入长期记忆"
+    },
+    {
+      "name": "memory-propose-pending",
+      "ok": true,
+      "detail": "pending=以后先给结论"
+    },
+    {
+      "name": "memory-confirm-save",
+      "ok": true,
+      "detail": "ok=true entries=1"
+    },
+    {
+      "name": "memory-injected",
+      "ok": true,
+      "detail": "memoryCount=1"
+    },
+    {
+      "name": "memory-encrypted-at-rest",
+      "ok": true,
+      "detail": "file=memory.bin bytes=441"
+    },
+    {
+      "name": "memory-delete-propagates",
+      "ok": true,
+      "detail": "removed=true 删除后上下文清空=true memoryCount=0"
+    },
+    {
+      "name": "memory-global-off",
+      "ok": true,
+      "detail": "enabled=false memoryCount=0"
+    },
+    {
+      "name": "a09-correction-summary",
+      "ok": true,
+      "detail": "摘要=第 1 轮：临时目标 A1；第 2 轮：临时目标 A2… 上下文轮数=8"
+    },
+    {
+      "name": "a09-idle-expiry",
+      "ok": true,
+      "detail": "cleared=true contextTurns=0"
+    },
+    {
+      "name": "a10-restart-persist",
+      "ok": true,
+      "detail": "entries=1 content=以后回答先给结论"
+    },
+    {
+      "name": "a10-conflict-replace",
+      "ok": true,
+      "detail": "replaces=以后回答先给结论"
+    },
+    {
+      "name": "a10-replace-result",
+      "ok": true,
+      "detail": "entries=1 content=以后回答先给结论，再给理由"
+    },
+    {
+      "name": "a11-delete-not-recalled-after-restart",
+      "ok": true,
+      "detail": "disk entries=0"
+    },
+    {
+      "name": "skin-library",
+      "ok": true,
+      "detail": "count=3 ids=xiaomu-example,xiaomu-test-a,xiaomu-test-b"
+    },
+    {
+      "name": "skin-preview",
+      "ok": true,
+      "detail": "内置外观预览可读"
+    },
+    {
+      "name": "skin-import",
+      "ok": true,
+      "detail": "ok=true error="
+    },
+    {
+      "name": "skin-import-apply",
+      "ok": true,
+      "detail": "skin=xiaomu-imported"
+    },
+    {
+      "name": "skin-import-bad-rejected",
+      "ok": true,
+      "detail": "error=missing_required_action：missing required action(s): idle"
+    },
+    {
+      "name": "skin-delete-fallback",
+      "ok": true,
+      "detail": "ok=true current=xiaomu-example"
+    },
+    {
+      "name": "persona-warm",
+      "ok": true,
+      "detail": "style=warm"
+    },
+    {
+      "name": "voice-ui-capture",
+      "ok": true,
+      "detail": "404x521"
+    },
+    {
+      "name": "model-config-validation",
+      "ok": true,
+      "detail": "ok=false error=服务地址必须以 http(s):// 开头 凭据文件=false"
+    },
+    {
+      "name": "model-encryption-available",
+      "ok": true,
+      "detail": "系统凭据存储可用=true（开发机数据，不作为门槛）"
+    },
+    {
+      "name": "log-created",
+      "ok": true,
+      "detail": "app-2026-12-14.log 行数=202"
+    },
+    {
+      "name": "log-no-content",
+      "ok": true,
+      "detail": "日志不含提问、回答、密钥或绝对路径"
+    },
+    {
+      "name": "usage-counted",
+      "ok": true,
+      "detail": "calls=28 successes=27 tokens=1296 unknown=0"
+    },
+    {
+      "name": "budget-gate",
+      "ok": true,
+      "detail": "ok=false reason=budget"
+    },
+    {
+      "name": "lab-window-render",
+      "ok": true,
+      "detail": "opaqueRatio=1.000 804x635"
+    },
+    {
+      "name": "memory-after-features",
+      "ok": true,
+      "detail": "610.0 MB / 4 个进程（已打开对话面板与样机，仅记录）"
+    }
+  ],
+  "diagnostics": {
+    "ignoreMouse": true,
+    "shortcutOk": false,
+    "recovered": true,
+    "skinErrors": [],
+    "stats": {
+      "captured": 4,
+      "sent": 0,
+      "cancelled": 0,
+      "permissionDenials": []
+    },
+    "events": [
+      {
+        "type": "actionStarted",
+        "turnId": "smoke-1797223386939",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "smoke-1797223386939",
+        "text": "先给结论：选「仅预览」。",
+        "sequence": 1,
+        "final": true
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "smoke-1797223386939",
+        "action": "think"
+      },
+      {
+        "type": "soundPlayed",
+        "turnId": "smoke-1797223386939",
+        "soundId": "tap"
+      },
+      {
+        "type": "failed",
+        "turnId": "smoke-1797223386939",
+        "code": "duplicate_command",
+        "detail": "smoke-1797223386939-3"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "smoke-1797223386939",
+        "action": "nod"
+      },
+      {
+        "type": "skinLoaded",
+        "skinId": "xiaomu-test-b",
+        "previousSkinId": "xiaomu-example"
+      },
+      {
+        "type": "failed",
+        "turnId": "smoke-1797223386939",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "smoke-1797223386939",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "action": "idle"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "170eb78f-9c9b-4b4e-8215-300fd3f6522b",
+        "action": "think"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "stopped",
+        "turnId": "4556b560-c685-4035-9d6d-8ee0aac1c715",
+        "reason": "turn-cancelled"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "action": "idle"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "action": "think"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "9e33517d-0cf3-42a9-b308-cc653a826577",
+        "action": "speak"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出—",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内容。接入支持图像",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后",
+        "sequence": 9,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于",
+        "sequence": 10,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于截图的判断。\n\n",
+        "sequence": 11,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于截图的判断。\n\n画面摘要：画面中",
+        "sequence": 12,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于截图的判断。\n\n画面摘要：画面中央有内容区域，右",
+        "sequence": 13,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于截图的判断。\n\n画面摘要：画面中央有内容区域，右侧有两个按钮（模",
+        "sequence": 14,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于截图的判断。\n\n画面摘要：画面中央有内容区域，右侧有两个按钮（模拟）。",
+        "sequence": 15,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "text": "先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于截图的判断。\n\n画面摘要：画面中央有内容区域，右侧有两个按钮（模拟）。",
+        "sequence": 16,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "ea71783a-406f-4751-97c0-536e6f80b77d",
+        "action": "idle"
+      },
+      {
+        "type": "stopped",
+        "turnId": "voice",
+        "reason": "pause"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "action": "idle"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "action": "think"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "6734a2f6-a0d2-40ca-af36-fa87a98f598e",
+        "action": "speak"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "action": "idle"
+      },
+      {
+        "type": "speechEnded",
+        "turnId": "voice",
+        "audioRef": "voice-25"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "f83742ab-4f26-4838-a567-8d3954ec68ea",
+        "action": "idle"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "action": "think"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "9ffba595-b400-40bd-8f8d-f26f0fc609ab",
+        "action": "speak"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "action": "idle"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "action": "think"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "1a1ae214-0868-4c9b-b6fc-e5d8a184767b",
+        "action": "speak"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "action": "idle"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "070024ed-682b-4ebe-9e59-3958a29adf11",
+        "action": "think"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "e81fe455-5663-4dd5-849f-790f3fa25390",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "987110b7-1f25-4d34-a595-28d7ca05ac57",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "ed8bc581-f744-4174-9719-33c1d64e05a2",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "afe2a2d6-9b2c-4c21-8448-3c4c5e17528e",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "87509d2c-d8b3-4b7e-acd4-ebd36dbab366",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "action": "speak"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "c0b223d3-5926-4fcc-8264-6ca87480e594",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a6b11b90-f140-4e41-8fa5-a039ab422178",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "1c970365-c6d6-4c6d-9c85-62af55023600",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "e1c4e291-b870-4cf5-8e60-8f5c7655c03d",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a517f0e1-62c4-42db-8e25-40cf7ef71f58",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a89853b3-eaa3-4059-860d-904cc1129d45",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "ade3f529-2b6a-46a8-9ad4-eb49ddc679f9",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "08975dcc-0167-4992-9a65-526c427e7545",
+        "action": "idle"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "3c0dfdbb-a7cf-476f-a253-655c79f4df8e",
+        "action": "speak"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "a0779bfc-df0e-4659-ac74-290ec28f8ead",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "85637fe9-3a7e-443f-805c-5e89feb1e864",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "3c90699b-c0c4-48be-91d2-f9a16b1ec9c8",
+        "action": "idle"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "failed",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "7711da3f-ff82-4ad3-b427-75f40468442e",
+        "action": "idle"
+      },
+      {
+        "type": "skinLoaded",
+        "skinId": "xiaomu-imported",
+        "previousSkinId": "xiaomu-test-b"
+      },
+      {
+        "type": "skinLoaded",
+        "skinId": "xiaomu-example",
+        "previousSkinId": "xiaomu-imported"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "text": "先给结论：这是模",
+        "sequence": 1,
+        "final": false
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "action": "speak"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "text": "先给结论：这是模拟服务返回的示例",
+        "sequence": 2,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模",
+        "sequence": 3,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会",
+        "sequence": 4,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流",
+        "sequence": 5,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果",
+        "sequence": 6,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与",
+        "sequence": 7,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 8,
+        "final": false
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "text": "先给结论：这是模拟服务返回的示例回答。\n\n真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。",
+        "sequence": 9,
+        "final": true
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "action": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "action": "speak"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "action": "think"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "action": "speak"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "action": "nod"
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "d09d02eb-fc95-46a3-a887-443280cbfcb4",
+        "action": "speak"
+      }
+    ],
+    "logFile": "C:\\Users\\123\\AppData\\Local\\Temp\\xiaomu-smoke-229048\\logs\\app-2026-12-14.log",
+    "usageFile": "C:\\Users\\123\\AppData\\Local\\Temp\\xiaomu-smoke-229048\\usage.json",
+    "today": {
+      "date": "2026-12-14",
+      "calls": 28,
+      "successes": 27,
+      "failures": 1,
+      "inputTokens": 324,
+      "outputTokens": 972,
+      "totalTokens": 1296,
+      "unknownUsageCalls": 0
+    },
+    "pendingCapture": false,
+    "chatPendingImage": false,
+    "voice": {
+      "speaking": false,
+      "queued": 0,
+      "lastError": "模拟合成服务故障",
+      "transcribed": 1,
+      "synthesized": 71,
+      "sttId": "mock:stt",
+      "ttsId": "mock:tts",
+      "isMock": true
+    },
+    "memory": {
+      "enabled": true,
+      "total": 0,
+      "active": 0,
+      "pending": null,
+      "storageEncrypted": true
+    },
+    "memoryFile": "C:\\Users\\123\\AppData\\Local\\Temp\\xiaomu-smoke-229048\\memory.bin"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "xiaomu-pet",
+  "version": "1.0.0-rc.1",
+  "packagedAt": "2026-12-14T04:43:03.597Z",
+  "platform": "win32",
+  "arch": "x64",
+  "electron": "33.4.11",
+  "node": "v22.16.0",
+  "mode": "unpacked-directory",
+  "notes": [
+    "开发期内测用目录分发，未签名、未做安装器。",
+    "用户数据在 %APPDATA%/xiaomu-pet（设置、日志、加密后的密钥、用量计数）。",
+    "卸载：删除本目录即可；用户数据需在设置里清理，或手动删除上述目录。"
+  ]
+}
