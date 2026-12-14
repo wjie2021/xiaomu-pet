@@ -1,0 +1,114 @@
+{
+  "mode": "real-check",
+  "baseHost": "token-plan-cn.xiaomimimo.com",
+  "model": "mimo-v2.6-flash",
+  "textChat": {
+    "ok": true,
+    "firstChunkMs": 3343,
+    "totalMs": 5023,
+    "preview": "就是先把你最想说的答案摆在最前面，理由放后面。比如别人才问「今天要带伞吗」，先说「要带，下午有雨」，再补一句「我看了天气预报」。"
+  },
+  "context": {
+    "ok": true,
+    "preview": "你刚才是让我用一句话解释「先给结论」的意思，并举一个例子。",
+    "messages": [
+      "system:347",
+      "user:25",
+      "assistant:64",
+      "user:16"
+    ]
+  },
+  "errorPath": {
+    "ok": true,
+    "code": "bad_response",
+    "preview": "服务返回异常（HTTP 400）：{ \"error\": { \"code\": \"400\", \"message\": \"Unsupported model definitely-not-a-real-model-for-error-path\" } }"
+  },
+  "vision": {
+    "ok": true,
+    "preview": "这张图片主要是橙色（浅棕橙）的。 画面摘要：一只卡通橙色小动物，黑色背景，白色眼白、粉色腮红和米色肚皮。",
+    "code": null
+  },
+  "speech": {
+    "error": {
+      "code": "bad_response",
+      "message": "语音服务返回异常（HTTP 404）"
+    }
+  },
+  "appChat": {
+    "ok": true,
+    "isMock": false,
+    "modelId": "openai-compatible:mimo-v2.6-flash",
+    "firstChunkMs": null,
+    "totalMs": 5327,
+    "preview": "是的，我是小米大模型Core团队开发的MiMo，背后是真实的模型在运行。",
+    "usage": {
+      "date": "2026-12-14",
+      "calls": 1,
+      "successes": 1,
+      "failures": 0,
+      "inputTokens": 275,
+      "outputTokens": 57,
+      "totalTokens": 332,
+      "unknownUsageCalls": 0
+    }
+  },
+  "turns": [
+    {
+      "name": "chat",
+      "ok": true,
+      "firstChunkMs": 3343,
+      "totalMs": 5023,
+      "textPreview": "就是先把你最想说的答案摆在最前面，理由放后面。比如别人才问「今天要带伞吗」，先说「要带，下午有雨」，再补一句「我看了天气预报」。",
+      "text": "就是先把你最想说的答案摆在最前面，理由放后面。比如别人才问「今天要带伞吗」，先说「要带，下午有雨」，再补一句「我看了天气预报」。",
+      "errorCode": null,
+      "errorMessage": null,
+      "usage": {
+        "inputTokens": 251,
+        "outputTokens": 73,
+        "totalTokens": 324
+      }
+    },
+    {
+      "name": "context",
+      "ok": true,
+      "firstChunkMs": 1226,
+      "totalMs": 2059,
+      "textPreview": "你刚才是让我用一句话解释「先给结论」的意思，并举一个例子。",
+      "text": "你刚才是让我用一句话解释「先给结论」的意思，并举一个例子。",
+      "errorCode": null,
+      "errorMessage": null,
+      "usage": {
+        "inputTokens": 571,
+        "outputTokens": 130,
+        "totalTokens": 701
+      }
+    },
+    {
+      "name": "error-path",
+      "ok": false,
+      "firstChunkMs": null,
+      "totalMs": 110,
+      "textPreview": "服务返回异常（HTTP 400）：{ \"error\": { \"code\": \"400\", \"message\": \"Unsupported model definitely-not-a-real-model-for-error-path\" } }",
+      "text": "",
+      "errorCode": "bad_response",
+      "errorMessage": "服务返回异常（HTTP 400）：{ \"error\": { \"code\": \"400\", \"message\": \"Unsupported model definitely-not-a-real-model-for-error-path\" } }",
+      "usage": {}
+    },
+    {
+      "name": "vision",
+      "ok": true,
+      "firstChunkMs": 2481,
+      "totalMs": 4793,
+      "textPreview": "这张图片主要是橙色（浅棕橙）的。 画面摘要：一只卡通橙色小动物，黑色背景，白色眼白、粉色腮红和米色肚皮。",
+      "text": "这张图片主要是橙色（浅棕橙）的。\n\n画面摘要：一只卡通橙色小动物，黑色背景，白色眼白、粉色腮红和米色肚皮。",
+      "errorCode": null,
+      "errorMessage": null,
+      "usage": {
+        "inputTokens": 414,
+        "outputTokens": 52,
+        "totalTokens": 466
+      }
+    }
+  ],
+  "verdict": "pass"
+}

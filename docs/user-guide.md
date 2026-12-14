@@ -68,8 +68,9 @@
 
 默认使用**本地模拟服务**（界面上会标注「模拟服务」，回答不是真实模型输出）。接入真实服务：
 
-1. ⚙ → 填 OpenAI 兼容地址（如 `https://api.deepseek.com/v1`）、模型 ID、API 密钥 → 保存。
-2. 语音复用同一地址与密钥；可单独填转写/合成模型与音色（默认 `whisper-1` / `tts-1` / `alloy`）。
+1. ⚙ → 填 OpenAI 兼容地址（如 `https://token-plan-cn.xiaomimimo.com/v1`）、模型 ID、API 密钥 → 保存。
+   **模型 ID 必须与服务商 `/models` 列表一致**（例如 `mimo-v2.6-flash`）；ID 不对会提示「Unsupported model」。
+2. 语音复用同一地址与密钥；可单独填转写/合成模型与音色（默认 `whisper-1` / `tts-1` / `alloy`）。注意：部分服务商的 token plan 只提供对话模型，`/audio/*` 会 404，此时语音仍为模拟。
 3. 「清除密钥」可随时回退模拟服务。
 
 费用由你的服务商账户承担；面板显示今日用量，可设每日 token 上限，达到后停止新的付费调用。
