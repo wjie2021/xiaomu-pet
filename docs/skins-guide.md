@@ -1,6 +1,6 @@
 # 外观制作与导入指南
 
-版本：0.1 · 日期：2026-12-14 · 关联：[ADR-0003](decisions/ADR-0003-skin-format.md)、[ADR-0010](decisions/ADR-0010-skins-and-persona.md)、[皮肤规格](protocol-v1.md)
+版本：0.2 · 日期：2026-12-14 · 关联：[ADR-0003](decisions/ADR-0003-skin-format.md)、[ADR-0010](decisions/ADR-0010-skins-and-persona.md)、[ADR-0014](decisions/ADR-0014-pixel-q-avatar.md)、[皮肤规格](protocol-v1.md)
 
 本文面向「不想改代码」的外观作者：做一个本地外观包，在对话面板里导入、预览、应用；出问题时能看懂报错并恢复原外观。
 
@@ -72,13 +72,13 @@ my-skin/
 
 不想用 Python 也可以：用任意绘图工具按同样尺寸与文件名替换帧图片，逻辑不变。
 
-### 人形外观（默认形象，过渡版）
+### 像素 Q 版（默认形象）
 
-应用默认使用 `skins/xiaomu-human`（程序生成的人形角色，192×256，9 个动作），由 `python scripts/gen_human_skin.py`（`npm run skins:human`）生成。
+应用默认使用 `skins/xiaomu-pixel`（像素 Q 版角色，160×224，9 个动作，8fps），由 `npm run skins:pixel`（即 `python scripts/gen_pixel_skin.py`）生成；另有两个发型变体 `xiaomu-pixel-bob`、`xiaomu-pixel-wavy`，可在托盘菜单或设置面板切换。启动默认优先 `xiaomu-pixel`，其次人形备选 `xiaomu-human`，再其次第一个可用外观。
 
-- 想换发型/衣服颜色：改脚本顶部的 `HAIR`、`TOP`、`BOTTOM` 等色值后重新生成；
-- 想换成真实角色素材：拿到**解密后的** PNG（分层或动作帧）后，按 `manifest.json` 的 9 个动作替换 `frames/` 即可，不需要改代码；
-- 注意：DLP 加密的素材（文件头 `%TSD-Header-###%`）无法被应用读取，请先由授权环境导出为普通 PNG。
+- 想换发型 / 衣服：改 `scripts/gen_pixel_skin.py` 顶部的 `SKIN_SPECS`，每个变体选一组 hair / top / bottom 部件名后重新生成；发色与衣服颜色由 `assets/pixel-src/` 的原图决定，脚本不重着色，要改色需编辑对应素材 PNG；
+- 想换成自己的素材：按 `manifest.json` 的 9 个动作替换 `frames/` 即可，不需要改代码；
+- 素材说明：现有像素素材来自用户自有项目 `pixel-companion`，原始 PNG 为 DLP 加密（文件头 `%TSD-Header-###%`），已用官方工具按「申请解密 → 自我备案」流程解密到 `assets/pixel-src/`，**仅限内部使用、不得外发**；公开分发前请替换为可外发素材（[ADR-0014](decisions/ADR-0014-pixel-q-avatar.md)）。
 
 ## 4. 在应用里导入
 
