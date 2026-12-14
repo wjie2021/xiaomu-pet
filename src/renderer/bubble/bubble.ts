@@ -243,8 +243,20 @@ async function startRecording(): Promise<void> {
     releaseRecordingStream();
     return;
   }
+  // 设备被拔出/被系统收回：取消这次录音，不自动重录（AUD-01）。
+  const track = recordingStream.getAudioTracks()[0];
+  track?.addEventListener('ended', () => {
+    if (recorder?.state === 'recording') {
+      recorder.stop();
+      setNote('麦克风已断开：这次录音已取消，不会提交；可以重新按住说话或打字。', true);
+    }
+  });
   recordingChunks = [];
   recorder = new MediaRecorder(recordingStream);
+  recorder.onerror = () => {
+    releaseRecordingStream();
+    setNote('录音出错：本次录音已丢弃，不会提交（不自动重录）。', true);
+  };
   recorder.ondataavailable = (event) => {
     if (event.data.size > 0) recordingChunks.push(event.data);
   };
@@ -291,6 +303,14 @@ micButton.addEventListener('pointerleave', () => {
   stopRecording();
 });
 
+// 失焦即取消录音（PRD AUD-01：失焦或设备断开取消录音，不自动重录）。
+window.addEventListener('blur', () => {
+  if (recorder && recorder.state === 'recording') {
+    stopRecording();
+    setNote('窗口失焦：这次录音已取消，不会提交。', true);
+  }
+});
+
 // ------------------------------------------------------------------ 模型设置
 
 async function loadConfig(): Promise<void> {
@@ -300,6 +320,9 @@ async function loadConfig(): Promise<void> {
   ($('api-key') as HTMLInputElement).value = '';
   const budgetInput = $('token-budget') as HTMLInputElement;
   budgetInput.value = status?.settings.tokenBudget ? String(status.settings.tokenBudget) : '';
+  ($('stt-model') as HTMLInputElement).value = status?.settings.sttModel ?? '';
+  ($('tts-model') as HTMLInputElement).value = status?.settings.ttsModel ?? '';
+  ($('tts-voice') as HTMLInputElement).value = status?.settings.ttsVoice ?? '';
   $('settings-hint').textContent = view.encryptionAvailable
     ? '密钥保存在系统凭据存储（加密后落盘），不会写入设置文件或日志。'
     : '当前系统不支持加密存储，无法保存密钥；仍可使用模拟服务。';
@@ -332,8 +355,7 @@ $('clear-model').addEventListener('click', async () => {
   await loadConfig();
 });
 
-$('save-budget').addEventListener('click', async () => {
-  const raw = ($('token-budget') as HTMLInputElement).value.trim();
+$('save-budget').addEventListener('click', async () => {  const raw = ($('token-budget') as HTMLInputElement).value.trim();
   const budget = raw === '' ? null : Number(raw);
   if (budget !== null && (!Number.isFinite(budget) || budget <= 0)) {
     setNote('用量上限必须是大于 0 的整数；留空表示不限制。', true);
@@ -343,6 +365,21 @@ $('save-budget').addEventListener('click', async () => {
   status = next;
   render(next);
   setNote(budget === null ? '已取消用量上限。' : `已设置今日上限 ${budget} tokens。`);
+});
+
+$('save-speech').addEventListener('click', async () => {
+  const next = await api.settings.setSpeechConfig({
+    sttModel: ($('stt-model') as HTMLInputElement).value.trim(),
+    ttsModel: ($('tts-model') as HTMLInputElement).value.trim(),
+    ttsVoice: ($('tts-voice') as HTMLInputElement).value.trim(),
+  });
+  status = next;
+  render(next);
+  setNote(
+    next.voice.isMock
+      ? '已保存语音配置；当前仍是模拟语音（未配置服务地址/密钥时不会外发音频）。'
+      : '已保存语音配置，已切换到真实语音服务。',
+  );
 });
 
 api.host.onStatus(render);

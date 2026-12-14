@@ -73,6 +73,7 @@ const api: XiaomuApi = {
   },
   settings: {
     setTokenBudget: (budget) => ipcRenderer.invoke(IPC.hostSetBudget, budget) as Promise<HostStatus>,
+    setSpeechConfig: (input) => ipcRenderer.invoke(IPC.hostSetSpeechConfig, input) as Promise<HostStatus>,
   },
   lab: {
     listSources: () => ipcRenderer.invoke(IPC.labListSources),

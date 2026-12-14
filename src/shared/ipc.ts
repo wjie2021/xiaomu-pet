@@ -52,6 +52,7 @@ export const IPC = {
   voiceGetAudio: 'voice:get-audio',
   voiceStop: 'voice:stop',
   petSpeechEnded: 'pet:speech-ended',
+  hostSetSpeechConfig: 'host:set-speech-config',
   labListSources: 'lab:list-sources',
   labCapture: 'lab:capture',
   labRecordSent: 'lab:record-sent',
@@ -182,6 +183,8 @@ export interface XiaomuApi {
   settings: {
     /** 本地每日 token 预算；null 表示不限制。 */
     setTokenBudget(budget: number | null): Promise<HostStatus>;
+    /** 真实语音服务的模型名与音色；空字符串表示使用默认值。 */
+    setSpeechConfig(input: { sttModel: string; ttsModel: string; ttsVoice: string }): Promise<HostStatus>;
   };
   lab: {
     listSources(): Promise<CaptureSourceInfo[]>;

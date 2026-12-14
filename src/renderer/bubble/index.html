@@ -314,6 +314,16 @@
           <input id="token-budget" type="number" min="1" placeholder="例如 50000" spellcheck="false" />
           <button class="action" id="save-budget">保存上限</button>
         </div>
+        <div class="hint">真实语音服务复用上面的服务地址与密钥；模型名留空则用默认（whisper-1 / tts-1 / alloy）。</div>
+        <label for="stt-model">语音转写模型</label>
+        <input id="stt-model" placeholder="whisper-1" spellcheck="false" />
+        <label for="tts-model">语音合成模型</label>
+        <input id="tts-model" placeholder="tts-1" spellcheck="false" />
+        <label for="tts-voice">合成音色</label>
+        <div class="row">
+          <input id="tts-voice" placeholder="alloy" spellcheck="false" />
+          <button class="action" id="save-speech">保存语音配置</button>
+        </div>
       </div>
     </footer>
 

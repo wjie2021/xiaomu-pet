@@ -25,6 +25,7 @@ export type SpeechErrorCode =
   | 'auth'
   | 'server'
   | 'bad_audio'
+  | 'bad_response'
   | 'empty_audio'
   | 'aborted'
   | 'unknown';

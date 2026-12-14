@@ -373,17 +373,21 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
 
     // W-15：磁盘上不得出现任何截图文件
     const imageExt = /\.(png|jpe?g|webp|bmp)$/i;
+    const audioExt = /\.(wav|webm|mp3|ogg|m4a)$/i;
     const strayImages: string[] = [];
+    const strayAudio: string[] = [];
     const walkUserData = (dir: string): void => {
       for (const name of readdirSync(dir)) {
         const full = path.join(dir, name);
         const stat = statSync(full);
         if (stat.isDirectory()) walkUserData(full);
         else if (imageExt.test(name)) strayImages.push(full);
+        else if (audioExt.test(name)) strayAudio.push(full);
       }
     };
     walkUserData(userDataDir);
     add('capture-not-on-disk', strayImages.length === 0, `userData 内图片文件=${strayImages.length}`);
+    add('audio-not-on-disk', strayAudio.length === 0, `userData 内音频文件=${strayAudio.length}`);
 
     // W-15：锁屏/休眠清空待发送截图并停止在途轮次
     petApp.openCapture();
@@ -467,6 +471,39 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
         petApp.diagnostics.voice.queued === 0 &&
         speechStartedAfterStop === speechStartedBeforeStop,
       `speaking=${petApp.diagnostics.voice.speaking} queued=${petApp.diagnostics.voice.queued} 新增播报=${speechStartedAfterStop - speechStartedBeforeStop}`,
+    );
+
+    // 语音服务配置：没有真实服务地址/密钥时必须留在模拟服务（不静默外发音频）
+    petApp.setSpeechConfig({ sttModel: 'whisper-1', ttsModel: 'tts-1', ttsVoice: 'alloy' });
+    const fallbackVoice = petApp.diagnostics.voice;
+    add(
+      'voice-mode-fallback',
+      fallbackVoice.isMock && fallbackVoice.sttId.startsWith('mock') && fallbackVoice.ttsId.startsWith('mock'),
+      `stt=${fallbackVoice.sttId} tts=${fallbackVoice.ttsId}`,
+    );
+    petApp.setSpeechConfig({ sttModel: '', ttsModel: '', ttsVoice: '' });
+
+    // W-19：合成失败必须降级为字幕（文字完整、不阻塞）
+    petApp.configureVoiceTtsFailure('server');
+    conversation.send('合成失败时文字仍然要完整出现');
+    await waitFor(() => !conversation.status().active, 8000);
+    await sleep(400);
+    const degradeTranscript = conversation.status().transcript;
+    const degradeAssistant = [...degradeTranscript].reverse().find((entry) => entry.role === 'assistant' && entry.final);
+    add(
+      'voice-tts-failure-degrade',
+      !!degradeAssistant && degradeAssistant.text.length > 0 && !!petApp.diagnostics.voice.lastError && !petApp.diagnostics.voice.speaking,
+      `文字=${(degradeAssistant?.text ?? '').slice(0, 18)}… error=${petApp.diagnostics.voice.lastError ?? ''}`,
+    );
+    petApp.configureVoiceTtsFailure(null);
+    petApp.stopSpeech();
+
+    // W-19：语音日志不得包含转写文本或音频数据
+    const voiceLogText = readFileSync(petApp.diagnostics.logFile, 'utf8');
+    add(
+      'voice-log-no-content',
+      !voiceLogText.includes('模拟转写') && !voiceLogText.includes('data:audio') && voiceLogText.includes('voice.transcribed'),
+      '日志只有 voice.transcribed（字数）与播报事件',
     );
 
     // 语音面板截图（证据）：只有我们自己的 UI 与测试文本

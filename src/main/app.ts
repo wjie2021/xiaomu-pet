@@ -51,6 +51,7 @@ import { createFileLogger, type FileLogSink } from './logger.ts';
 import { UsageStore } from './usage-store.ts';
 import { VoiceService } from './voice-service.ts';
 import { MockSpeechToText, MockTextToSpeech, wavTone } from '../core/adapters/speech.ts';
+import { OpenAiCompatibleSpeechToText, OpenAiCompatibleTextToSpeech } from '../core/adapters/openai-speech.ts';
 import { createEmptyVoiceStatus, type VoiceStatus } from '../shared/voice.ts';
 import type { Logger } from '../core/safety/log.ts';
 import { createEmptyChatStatus, type ChatStatus, type ModelConfigInput, type ModelConfigView } from '../shared/chat.ts';
@@ -172,6 +173,7 @@ export class PetApp {
     this.service.runtime.subscribe((event) => {
       if (event.type === 'speechEnded') this.voice?.onSpeechEnded(event.audioRef);
     });
+    this.rebuildVoiceAdapters();
     this.logger.info('app.start', {
       version: app.getVersion(),
       skinCount: this.skins.length,
@@ -582,6 +584,57 @@ export class PetApp {
     return this.status();
   }
 
+  /** 真实语音服务配置（模型名/音色）。空值表示使用默认模型。 */
+  setSpeechConfig(input: { sttModel: string; ttsModel: string; ttsVoice: string }): HostStatus {
+    this.store.patch({
+      sttModel: input.sttModel.trim() || null,
+      ttsModel: input.ttsModel.trim() || null,
+      ttsVoice: input.ttsVoice.trim() || null,
+    });
+    this.rebuildVoiceAdapters();
+    this.logger.info('voice.config_saved', {
+      sttModel: this.store.get().sttModel ?? 'default',
+      ttsModel: this.store.get().ttsModel ?? 'default',
+    });
+    this.broadcast();
+    return this.status();
+  }
+
+  /**
+   * 按当前配置选择语音适配器：有真实服务地址 + 密钥时走 OpenAI 兼容音频接口，
+   * 否则退回模拟服务（冒烟模式强制模拟）。
+   */
+  private rebuildVoiceAdapters(): void {
+    if (!this.voice) return;
+    if (!this.smoke) {
+      const settings = this.store.get();
+      const apiKey = this.credentials.getApiKey();
+      if (settings.modelBaseUrl && apiKey) {
+        try {
+          this.voice.configure({
+            stt: new OpenAiCompatibleSpeechToText({
+              baseUrl: settings.modelBaseUrl,
+              apiKey,
+              ...(settings.sttModel ? { model: settings.sttModel } : {}),
+            }),
+            tts: new OpenAiCompatibleTextToSpeech({
+              baseUrl: settings.modelBaseUrl,
+              apiKey,
+              ...(settings.ttsModel ? { model: settings.ttsModel } : {}),
+              ...(settings.ttsVoice ? { voice: settings.ttsVoice } : {}),
+            }),
+          });
+          this.logger.info('voice.configured', { mode: 'real' });
+          return;
+        } catch (error) {
+          this.logger.warn('voice.configure_failed', { stage: 'real' });
+        }
+      }
+    }
+    this.voice.configure({ stt: new MockSpeechToText(), tts: new MockTextToSpeech() });
+    this.logger.info('voice.configured', { mode: 'mock' });
+  }
+
   toggleAlwaysOnTop(): HostStatus {
     const next = !this.store.get().alwaysOnTop;
     this.petWin?.setAlwaysOnTop(next, next ? 'floating' : undefined);
@@ -638,11 +691,15 @@ export class PetApp {
   }
 
   setModelConfig(input: ModelConfigInput): { ok: boolean; error?: string } {
-    return this.conversation?.setModelConfig(input) ?? { ok: false, error: '对话服务未就绪' };
+    const result = this.conversation?.setModelConfig(input) ?? { ok: false, error: '对话服务未就绪' };
+    if (result.ok) this.rebuildVoiceAdapters();
+    return result;
   }
 
   clearModelConfig(): { ok: boolean } {
-    return this.conversation?.clearModelConfig() ?? { ok: false };
+    const result = this.conversation?.clearModelConfig() ?? { ok: false };
+    this.rebuildVoiceAdapters();
+    return result;
   }
 
   /** 冒烟用：直接驱动一轮对话，绕过渲染进程输入框。 */
@@ -670,6 +727,15 @@ export class PetApp {
       stt: mode
         ? new MockSpeechToText({ failWith: { code: mode, message: '模拟语音服务故障' } })
         : new MockSpeechToText(),
+    });
+  }
+
+  /** 冒烟/配置：把合成替换成失败注入版本（验证「合成失败降级为字幕」）。 */
+  configureVoiceTtsFailure(mode: 'server' | null): void {
+    this.voice?.configure({
+      tts: mode
+        ? new MockTextToSpeech({ failWith: { code: mode, message: '模拟合成服务故障' } })
+        : new MockTextToSpeech(),
     });
   }
 
@@ -1070,6 +1136,13 @@ export class PetApp {
     ipcMain.handle(IPC.modelSetConfig, (_event, input: ModelConfigInput) => this.setModelConfig(input));
     ipcMain.handle(IPC.modelClearConfig, () => this.clearModelConfig());
     ipcMain.handle(IPC.hostSetBudget, (_event, budget: number | null) => this.setTokenBudget(budget === null ? null : Number(budget)));
+    ipcMain.handle(IPC.hostSetSpeechConfig, (_event, input: { sttModel?: string; ttsModel?: string; ttsVoice?: string }) =>
+      this.setSpeechConfig({
+        sttModel: String(input?.sttModel ?? ''),
+        ttsModel: String(input?.ttsModel ?? ''),
+        ttsVoice: String(input?.ttsVoice ?? ''),
+      }),
+    );
     ipcMain.handle(IPC.chatClearImage, () => {
       this.conversation?.clearPendingImage('user');
       this.broadcast();

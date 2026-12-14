@@ -28,6 +28,9 @@ export function defaultSettings(): AppSettings {
     modelBaseUrl: null,
     modelName: null,
     tokenBudget: null,
+    sttModel: null,
+    ttsModel: null,
+    ttsVoice: null,
   };
 }
 
@@ -76,8 +79,18 @@ export function sanitizeSettings(raw: unknown): { settings: AppSettings; dropped
     modelBaseUrl: parseHttpUrl(raw.modelBaseUrl),
     modelName: typeof raw.modelName === 'string' && raw.modelName.length > 0 ? raw.modelName : null,
     tokenBudget: parseBudget(raw.tokenBudget),
+    sttModel: parseOptionalString(raw.sttModel, 64),
+    ttsModel: parseOptionalString(raw.ttsModel, 64),
+    ttsVoice: parseOptionalString(raw.ttsVoice, 64),
   };
   return { settings, droppedCredentialKeys };
+}
+
+function parseOptionalString(value: unknown, maxLength: number): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > maxLength) return null;
+  return trimmed;
 }
 
 function parseBudget(value: unknown): number | null {

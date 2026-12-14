@@ -25,6 +25,10 @@ export interface AppSettings {
   modelName: string | null;
   /** 本地每日 token 预算；null 表示不限制（PRD §6.3）。 */
   tokenBudget: number | null;
+  /** 真实语音服务的模型名与音色（非机密；空表示用默认值）。 */
+  sttModel: string | null;
+  ttsModel: string | null;
+  ttsVoice: string | null;
 }
 
 export type PetVisualState = 'idle' | 'listen' | 'think' | 'speak' | 'error';
