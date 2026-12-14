@@ -62,6 +62,7 @@ function render(next: HostStatus): void {
   ($('retry') as HTMLButtonElement).hidden = !(chat.lastError?.retryable ?? false);
   renderAttachment(chat);
   timeUsage(chat);
+  renderVoice(next.voice);
 
   if (chat.modelNote) setNote(chat.modelNote);
   else if (chat.lastError) setNote(`失败：${chat.lastError.message}`, true);
@@ -87,6 +88,16 @@ function timeUsage(chat: HostStatus['chat']): void {
   if (today.unknownUsageCalls > 0) parts.push(`${today.unknownUsageCalls} 次用量未知`);
   parts.push(budgetHint(today, chat.tokenBudget));
   usageEl.textContent = parts.join(' · ');
+}
+
+function renderVoice(voice: HostStatus['voice']): void {
+  const audioLine = $('voice-line');
+  const parts = [`语音 ${voice.isMock ? '模拟' : '真实'}`];
+  if (voice.speaking) parts.push('播报中');
+  else if (voice.queued > 0) parts.push(`待播 ${voice.queued} 句`);
+  if (voice.lastError) parts.push(`错误：${voice.lastError}`);
+  audioLine.textContent = parts.join(' · ');
+  ($('stop-speech') as HTMLButtonElement).hidden = !voice.speaking && voice.queued === 0;
 }
 
 function renderTranscript(entries: TranscriptEntry[], active: boolean): void {
@@ -197,6 +208,88 @@ $('new-session').addEventListener('click', async () => {
 $('close').addEventListener('click', () => void api.host.closeBubble());
 $('toggle-muted').addEventListener('click', () => void api.host.setMuted(!status?.settings.muted));
 $('toggle-paused').addEventListener('click', () => void api.host.setPaused(!status?.settings.paused));
+
+$('stop-speech').addEventListener('click', async () => {
+  await api.voice.stop();
+  setNote('已停止播报；文字仍然保留在气泡里。');
+});
+
+// ------------------------------------------------------------------ 按住说话
+
+let recorder: MediaRecorder | null = null;
+let recordingStream: MediaStream | null = null;
+let recordingChunks: BlobPart[] = [];
+let recordingStartedAt = 0;
+
+function releaseRecordingStream(): void {
+  recordingStream?.getTracks().forEach((track) => track.stop());
+  recordingStream = null;
+}
+
+async function startRecording(): Promise<void> {
+  if (recorder && recorder.state === 'recording') return;
+  if (status?.settings.paused) {
+    setNote('已暂停：恢复后才能说话。', true);
+    return;
+  }
+  // 抢话：先停旧播报/当前回答，再开始采集，避免录进自己的声音。
+  await api.voice.stop();
+  await api.chat.stop();
+  setNote('录音中…松开结束（松手后才会转写并发送）');
+  try {
+    recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (error) {
+    setNote(`无法使用麦克风：${(error as Error).message}（仍可继续打字）`, true);
+    releaseRecordingStream();
+    return;
+  }
+  recordingChunks = [];
+  recorder = new MediaRecorder(recordingStream);
+  recorder.ondataavailable = (event) => {
+    if (event.data.size > 0) recordingChunks.push(event.data);
+  };
+  recorder.onstop = async () => {
+    releaseRecordingStream();
+    const blob = new Blob(recordingChunks, { type: recorder?.mimeType || 'audio/webm' });
+    recordingChunks = [];
+    const seconds = ((performance.now() - recordingStartedAt) / 1000).toFixed(1);
+    if (blob.size < 1_000) {
+      setNote(`没有录到声音（${seconds}s）：不提交、不产生请求。`);
+      return;
+    }
+    setNote(`转写中…（${seconds}s 录音，只在内存里）`);
+    try {
+      const buffer = await blob.arrayBuffer();
+      const result = await api.voice.submitClip(buffer, blob.type || 'audio/webm');
+      if (!result.ok) setNote(`语音未发送：${result.message ?? result.reason ?? '未知原因'}（仍可打字）`, true);
+      else setNote(`已转写并发送：${result.text ?? ''}`);
+    } catch (error) {
+      setNote(`语音处理失败：${(error as Error).message}`, true);
+    }
+  };
+  recordingStartedAt = performance.now();
+  recorder.start();
+}
+
+function stopRecording(): void {
+  if (recorder && recorder.state === 'recording') recorder.stop();
+}
+
+const micButton = $('mic') as HTMLButtonElement;
+micButton.addEventListener('pointerdown', (event) => {
+  event.preventDefault();
+  micButton.textContent = '🔴';
+  void startRecording();
+});
+micButton.addEventListener('pointerup', (event) => {
+  event.preventDefault();
+  micButton.textContent = '🎤';
+  stopRecording();
+});
+micButton.addEventListener('pointerleave', () => {
+  micButton.textContent = '🎤';
+  stopRecording();
+});
 
 // ------------------------------------------------------------------ 模型设置
 

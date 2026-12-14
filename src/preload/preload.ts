@@ -17,6 +17,18 @@ const api: XiaomuApi = {
     setIgnoreMouse: (ignore) => ipcRenderer.send(IPC.petSetIgnoreMouse, ignore),
     drag: (payload) => ipcRenderer.send(IPC.petDrag, payload),
     clicked: () => ipcRenderer.send(IPC.petClicked),
+    speechEnded: (audioRef) => ipcRenderer.send(IPC.petSpeechEnded, audioRef),
+  },
+  voice: {
+    submitClip: (data, mime) =>
+      ipcRenderer.invoke(IPC.voiceSubmitClip, data, mime) as Promise<{
+        ok: boolean;
+        reason?: string;
+        message?: string;
+        text?: string;
+      }>,
+    getAudio: (audioRef) => ipcRenderer.invoke(IPC.voiceGetAudio, audioRef),
+    stop: () => ipcRenderer.invoke(IPC.voiceStop) as Promise<HostStatus>,
   },
   host: {
     getState: () => ipcRenderer.invoke(IPC.hostGetState) as Promise<HostStatus>,

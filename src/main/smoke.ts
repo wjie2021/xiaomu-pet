@@ -399,6 +399,87 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
       `锁屏前待发送=${beforeLock.chatPendingImage} 锁屏后=${afterLock.chatPendingImage}`,
     );
 
+    // W-17 / W-18：语音链路（模拟服务）——空录音不提交、转写后提交、回答自动分句播报
+    const voiceBefore = petApp.diagnostics.voice;
+    const emptyClip = await petApp.submitVoiceClip(new ArrayBuffer(120), 'audio/webm');
+    add(
+      'voice-empty-clip',
+      !emptyClip.ok && emptyClip.reason === 'empty',
+      `ok=${emptyClip.ok} reason=${emptyClip.reason ?? ''}`,
+    );
+
+    const clipResult = await petApp.submitVoiceClip(petApp.sampleVoiceClip(150), 'audio/wav');
+    const voiceAnswered = await waitFor(() => {
+      const chat = conversation.status();
+      return (
+        !chat.active &&
+        chat.transcript.some((entry) => entry.role === 'assistant' && entry.final && entry.text.length > 0) &&
+        chat.transcript.some((entry) => entry.role === 'user' && entry.text === (clipResult.text ?? '__none__'))
+      );
+    }, 8000);
+    add(
+      'voice-transcribe-send',
+      clipResult.ok && !!clipResult.text && voiceAnswered,
+      `text=${(clipResult.text ?? '').slice(0, 20)}…`,
+    );
+    add(
+      'voice-speak-start',
+      petApp.diagnostics.voice.synthesized > voiceBefore.synthesized,
+      `synthesized=${petApp.diagnostics.voice.synthesized}（前 ${voiceBefore.synthesized}）`,
+    );
+
+    // 静音：回答照常显示，但不合成/播报
+    const synthBeforeMute = petApp.diagnostics.voice.synthesized;
+    petApp.setMuted(true);
+    conversation.send('静音下这条回答不要播报');
+    await waitFor(() => !conversation.status().active, 8000);
+    await sleep(400);
+    petApp.setMuted(false);
+    add(
+      'voice-muted-no-speak',
+      petApp.diagnostics.voice.synthesized === synthBeforeMute,
+      `synthesized=${petApp.diagnostics.voice.synthesized}（静音前 ${synthBeforeMute}）`,
+    );
+
+    // 转写失败：可读错误、不产生轮次
+    const userTurnsBeforeFailure = conversation.status().transcript.filter((entry) => entry.role === 'user').length;
+    petApp.configureVoiceFailure('network');
+    const failedVoice = await petApp.submitVoiceClip(petApp.sampleVoiceClip(150), 'audio/wav');
+    petApp.configureVoiceFailure(null);
+    add(
+      'voice-failure-readable',
+      !failedVoice.ok && failedVoice.reason === 'network' && !!failedVoice.message &&
+        conversation.status().transcript.filter((entry) => entry.role === 'user').length === userTurnsBeforeFailure,
+      `reason=${failedVoice.reason ?? ''} message=${failedVoice.message ?? ''}`,
+    );
+
+    // 停止播报：清空队列、之后不再有新的 speechStarted
+    conversation.send('这条回答会分句播报，然后被停止');
+    await waitFor(() => !conversation.status().active, 8000);
+    await sleep(80);
+    const speechStartedBeforeStop = petApp.diagnostics.events.filter((event) => event.type === 'speechStarted').length;
+    petApp.stopSpeech();
+    await sleep(600);
+    const speechStartedAfterStop = petApp.diagnostics.events.filter((event) => event.type === 'speechStarted').length;
+    add(
+      'voice-stop-clears',
+      !petApp.diagnostics.voice.speaking &&
+        petApp.diagnostics.voice.queued === 0 &&
+        speechStartedAfterStop === speechStartedBeforeStop,
+      `speaking=${petApp.diagnostics.voice.speaking} queued=${petApp.diagnostics.voice.queued} 新增播报=${speechStartedAfterStop - speechStartedBeforeStop}`,
+    );
+
+    // 语音面板截图（证据）：只有我们自己的 UI 与测试文本
+    petApp.openBubble();
+    await sleep(700);
+    if (petApp.windows.bubble) {
+      const voiceUi = await petApp.windows.bubble.capturePage();
+      const voiceUiSize = voiceUi.getSize();
+      if (voiceUiSize.width > 0) writeFileSync(path.join(outDir, 'bubble-voice.png'), voiceUi.toPNG());
+      add('voice-ui-capture', voiceUiSize.width > 200 && voiceUiSize.height > 200, `${voiceUiSize.width}x${voiceUiSize.height}`);
+    }
+    petApp.closeBubble();
+
     // 模型配置校验与密钥存放（ADR-0004）：非法地址被拒绝，且不产生明文密钥文件。
     const invalid = petApp.setModelConfig({ baseUrl: 'not-a-url', model: 'x', apiKey: 'sk-should-not-be-saved' });
     const credentialFile = path.join(userDataDir, 'credential.bin');

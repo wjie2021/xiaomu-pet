@@ -49,6 +49,9 @@ import { ConversationService } from './conversation-service.ts';
 import { CredentialStore } from './credentials.ts';
 import { createFileLogger, type FileLogSink } from './logger.ts';
 import { UsageStore } from './usage-store.ts';
+import { VoiceService } from './voice-service.ts';
+import { MockSpeechToText, MockTextToSpeech, wavTone } from '../core/adapters/speech.ts';
+import { createEmptyVoiceStatus, type VoiceStatus } from '../shared/voice.ts';
 import type { Logger } from '../core/safety/log.ts';
 import { createEmptyChatStatus, type ChatStatus, type ModelConfigInput, type ModelConfigView } from '../shared/chat.ts';
 import type { DailyUsage } from '../shared/usage.ts';
@@ -81,6 +84,7 @@ export class PetApp {
   private readonly logSink: FileLogSink;
   private readonly usageStore: UsageStore;
   private conversation: ConversationService | null = null;
+  private voice: VoiceService | null = null;
   private readyForBroadcast = false;
 
   private petWin: BrowserWindow | null = null;
@@ -149,6 +153,25 @@ export class PetApp {
       },
     });
     this.readyForBroadcast = true;
+    this.voice = new VoiceService({
+      pet: this.service,
+      conversation: this.conversation,
+      stt: new MockSpeechToText(),
+      tts: new MockTextToSpeech(),
+      logger: this.logger,
+      muted: () => this.store.get().muted,
+      paused: () => this.store.get().paused,
+      onStatusChanged: () => {
+        if (this.readyForBroadcast) this.broadcast();
+      },
+    });
+    this.conversation.setLifecycleListeners({
+      onReply: (text) => this.voice?.speakReply(text),
+      onTurnStarted: () => this.voice?.stopSpeaking('new-turn'),
+    });
+    this.service.runtime.subscribe((event) => {
+      if (event.type === 'speechEnded') this.voice?.onSpeechEnded(event.audioRef);
+    });
     this.logger.info('app.start', {
       version: app.getVersion(),
       skinCount: this.skins.length,
@@ -181,6 +204,8 @@ export class PetApp {
   async shutdown(): Promise<void> {
     this.quitting = true;
     this.logger.info('app.quit', { version: app.getVersion() });
+    this.voice?.stopSpeaking('shutdown');
+    this.voice = null;
     this.conversation?.dispose();
     this.conversation = null;
     if (this.ticker) clearInterval(this.ticker);
@@ -215,6 +240,7 @@ export class PetApp {
     today: DailyUsage;
     pendingCapture: boolean;
     chatPendingImage: boolean;
+    voice: VoiceStatus;
   } {
     return {
       ignoreMouse: this.ignoreMouse,
@@ -228,6 +254,7 @@ export class PetApp {
       today: this.usageStore.today(),
       pendingCapture: this.pendingPreview !== null,
       chatPendingImage: this.conversation?.hasPendingImage() ?? false,
+      voice: this.voiceStatus(),
     };
   }
 
@@ -246,11 +273,16 @@ export class PetApp {
       shortcutOk: this.shortcutOk,
       recovered: this.recovered,
       chat: this.chatStatus(),
+      voice: this.voiceStatus(),
     };
   }
 
   private chatStatus(): ChatStatus {
     return this.conversation ? this.conversation.status() : createEmptyChatStatus();
+  }
+
+  private voiceStatus(): VoiceStatus {
+    return this.voice ? this.voice.status() : createEmptyVoiceStatus();
   }
 
   chat(): ConversationService | null {
@@ -463,15 +495,22 @@ export class PetApp {
   }
 
   private registerPermissionPolicy(): void {
-    // 默认拒绝；只有平台样机窗口才可以申请麦克风（PRD SAFE-01）。
+    // 默认拒绝；只允许对话面板（按住说话）与平台样机申请麦克风（SAFE-01）。
+    const isVoiceWindow = (contents: Electron.WebContents | null): boolean => {
+      if (!contents) return false;
+      return (
+        (!!this.bubbleWin && contents === this.bubbleWin.webContents) ||
+        (!!this.labWin && contents === this.labWin.webContents)
+      );
+    };
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-      const allowed = permission === 'media' && !!this.labWin && webContents === this.labWin.webContents;
+      const allowed = permission === 'media' && isVoiceWindow(webContents);
       if (!allowed) this.stats.permissionDenials.push(permission);
       this.logger.info('permission.decision', { permission, ok: allowed });
       callback(allowed);
     });
     session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
-      return permission === 'media' && !!this.labWin && webContents === this.labWin.webContents;
+      return permission === 'media' && isVoiceWindow(webContents);
     });
   }
 
@@ -510,6 +549,7 @@ export class PetApp {
     const events = this.service.setMuted(muted);
     this.eventLog.push(...events);
     this.store.patch({ muted });
+    if (muted) this.voice?.stopSpeaking('mute');
     this.broadcast();
     this.refreshTray();
     return this.status();
@@ -521,7 +561,10 @@ export class PetApp {
     if (paused) this.conversation?.pause();
     else this.conversation?.resume();
     this.store.patch({ paused });
-    if (paused) this.closeBubble();
+    if (paused) {
+      this.closeBubble();
+      this.voice?.stopSpeaking('pause');
+    }
     if (paused) {
       this.pendingPreview = null;
       if (this.captureWin && !this.captureWin.isDestroyed()) this.captureWin.close();
@@ -609,6 +652,31 @@ export class PetApp {
 
   stopChat(): void {
     this.conversation?.stop();
+  }
+
+  /** 冒烟/联调：提交一段录音（ArrayBuffer）走与麦克风相同的转写链路。 */
+  async submitVoiceClip(data: ArrayBuffer, mime = 'audio/wav'): Promise<{ ok: boolean; reason?: string; message?: string; text?: string }> {
+    return this.voice?.handleClip({ data, mime }) ?? { ok: false, reason: 'unavailable' };
+  }
+
+  /** 冒烟：生成一段模拟录音（PCM16 WAV）。 */
+  sampleVoiceClip(durationMs = 150): ArrayBuffer {
+    return wavTone(durationMs);
+  }
+
+  /** 冒烟/配置：把转写替换成失败注入版本（传 null 恢复模拟服务）。 */
+  configureVoiceFailure(mode: 'network' | null): void {
+    this.voice?.configure({
+      stt: mode
+        ? new MockSpeechToText({ failWith: { code: mode, message: '模拟语音服务故障' } })
+        : new MockSpeechToText(),
+    });
+  }
+
+  stopSpeech(): HostStatus {
+    this.voice?.stopSpeaking('user');
+    this.broadcast();
+    return this.status();
   }
 
   async recover(): Promise<HostStatus> {
@@ -918,6 +986,7 @@ export class PetApp {
   handleScreenLock(): void {
     this.pendingPreview = null;
     if (this.captureWin && !this.captureWin.isDestroyed()) this.captureWin.close();
+    this.voice?.stopSpeaking('lock');
     this.conversation?.clearPendingImage('pause');
     this.conversation?.stop();
     this.logger.info('host.locked');
@@ -1011,6 +1080,15 @@ export class PetApp {
     ipcMain.handle(IPC.captureTake, (_event, sourceId: string) => this.takeCapture(String(sourceId)));
     ipcMain.handle(IPC.captureConfirm, () => this.confirmCapture());
     ipcMain.handle(IPC.captureCancel, () => this.cancelCapture());
+    ipcMain.handle(IPC.voiceSubmitClip, (_event, data: ArrayBuffer, mime: string) =>
+      this.submitVoiceClip(data, typeof mime === 'string' && mime.length > 0 ? mime : 'audio/webm'),
+    );
+    ipcMain.handle(IPC.voiceGetAudio, (_event, audioRef: string) => this.voice?.getAudio(String(audioRef)) ?? null);
+    ipcMain.handle(IPC.voiceStop, () => this.stopSpeech());
+    ipcMain.on(IPC.petSpeechEnded, (_event, audioRef: string) => {
+      // 渲染进程回报播放结束：先让表现层清掉 speaking，再推进播报队列（订阅里处理）。
+      this.service.runtime.notifySpeechEnded(String(audioRef));
+    });
     ipcMain.handle(IPC.labListSources, () => this.listCaptureSources());
     ipcMain.handle(IPC.labCapture, (_event, sourceId: string) => this.captureSource(String(sourceId)));
     ipcMain.handle(IPC.labRecordSent, () => this.recordSent());

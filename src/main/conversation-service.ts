@@ -76,6 +76,8 @@ export class ConversationService {
   private lastSubmittedImage: (ImageAttachment & { dataUrl: string; mime: string }) | null = null;
   private idleTimer: NodeJS.Timeout | null = null;
   private disposed = false;
+  private onReply: ((text: string) => void) | null = null;
+  private onTurnStarted: (() => void) | null = null;
 
   constructor(options: ConversationServiceOptions) {
     this.pet = options.pet;
@@ -295,6 +297,12 @@ export class ConversationService {
     };
   }
 
+  /** 语音服务等上层监听：回答完成时播报、新一轮开始时停止旧播报。 */
+  setLifecycleListeners(listeners: { onReply?: (text: string) => void; onTurnStarted?: () => void }): void {
+    if (listeners.onReply) this.onReply = listeners.onReply;
+    if (listeners.onTurnStarted) this.onTurnStarted = listeners.onTurnStarted;
+  }
+
   dispose(): void {
     this.disposed = true;
     if (this.idleTimer) clearInterval(this.idleTimer);
@@ -361,6 +369,7 @@ export class ConversationService {
   private handleEvent(event: SessionEvent): void {
     switch (event.type) {
       case 'turnStarted': {
+        this.onTurnStarted?.();
         this.currentTurnId = event.turnId;
         this.bubbleSequence = 0;
         this.streamingEntryId = null;
@@ -413,6 +422,7 @@ export class ConversationService {
           ok: true,
         });
         this.lastSubmittedImage = null;
+        this.onReply?.(event.text);
         break;
       }
       case 'turnFailed': {

@@ -280,6 +280,7 @@
       </div>
       <div class="row">
         <textarea id="input" rows="1" placeholder="问点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <button class="action" id="mic" title="按住说话：松手后转写并发送">🎤</button>
         <button class="action" id="capture" title="看屏幕（先预览再确认发送）">📷</button>
         <button class="action primary" id="send">发送</button>
         <button class="action" id="stop" hidden>停止</button>
@@ -287,11 +288,13 @@
       <div class="row">
         <button class="action" id="retry" hidden>重试</button>
         <button class="action" id="new-session">新会话</button>
+        <button class="action" id="stop-speech" hidden>停止播报</button>
         <button class="action" id="toggle-muted">静音</button>
         <button class="action" id="toggle-paused">暂停</button>
         <span class="meta-line" id="usage"></span>
       </div>
       <div id="note" class="meta-line"></div>
+      <div class="row"><span class="meta-line" id="voice-line"></span></div>
 
       <div id="settings">
         <div class="hint" id="settings-hint"></div>

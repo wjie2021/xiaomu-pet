@@ -21,6 +21,7 @@ let alphaMap: PixelSource | null = null;
 let ignoringMouse = true;
 let currentKey = '';
 let drag: { active: boolean; moved: boolean; startX: number; startY: number } | null = null;
+let playing: { audioRef: string; audio: HTMLAudioElement } | null = null;
 
 function notifyIgnore(ignore: boolean): void {
   if (ignoringMouse === ignore) return;
@@ -86,10 +87,59 @@ api.pet.onState((status: HostStatus) => {
   if (!frame || !status.frameUrl) {
     ctx!.clearRect(0, 0, canvas.width, canvas.height);
     alphaMap = null;
+  } else {
+    drawFrame(status.frameUrl, frame.width, frame.height, frame.frameIndex);
+  }
+  handleSpeaking(status);
+});
+
+// ------------------------------------------------------------ 播报音频（表现层）
+
+function stopAudio(): void {
+  if (!playing) return;
+  const { audio } = playing;
+  playing = null;
+  try {
+    audio.pause();
+    audio.src = '';
+  } catch {
+    /* 设备已断开时忽略 */
+  }
+}
+
+async function playAudio(audioRef: string): Promise<void> {
+  const payload = await api.voice.getAudio(audioRef);
+  if (!payload) {
+    // 音频已被释放（例如刚被停止）：直接回报结束，让宿主推进队列。
+    api.pet.speechEnded(audioRef);
     return;
   }
-  drawFrame(status.frameUrl, frame.width, frame.height, frame.frameIndex);
-});
+  const audio = new Audio(payload.dataUrl);
+  playing = { audioRef, audio };
+  const finish = (): void => {
+    if (playing?.audioRef === audioRef) playing = null;
+    api.pet.speechEnded(audioRef);
+  };
+  audio.addEventListener('ended', finish, { once: true });
+  audio.addEventListener('error', finish, { once: true });
+  try {
+    await audio.play();
+  } catch {
+    // 没有音频设备（服务器/静音环境）：稍后回报结束，避免播报队列卡住。
+    setTimeout(finish, 300);
+  }
+}
+
+function handleSpeaking(status: HostStatus): void {
+  const audioRef = status.snapshot.speaking?.audioRef ?? null;
+  if (!audioRef) {
+    stopAudio();
+    return;
+  }
+  if (playing?.audioRef === audioRef) return;
+  stopAudio();
+  void playAudio(audioRef);
+}
 
 window.addEventListener('mousemove', (event) => {
   if (drag) return;

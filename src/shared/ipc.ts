@@ -7,9 +7,11 @@
 import type { Capabilities, PetEvent, XmCommand } from './protocol.ts';
 import type { AppSettings, PetSnapshot } from './state.ts';
 import type { ChatStatus, ModelConfigInput, ModelConfigView } from './chat.ts';
+import type { VoiceStatus } from './voice.ts';
 
 export type { AppSettings, PetSnapshot } from './state.ts';
 export type { ChatStatus, ModelConfigInput, ModelConfigView, TranscriptEntry, TranscriptRole, ImageAttachment } from './chat.ts';
+export type { VoiceStatus } from './voice.ts';
 
 export const IPC = {
   petReady: 'pet:ready',
@@ -46,6 +48,10 @@ export const IPC = {
   captureConfirm: 'capture:confirm',
   captureCancel: 'capture:cancel',
   chatClearImage: 'chat:clear-image',
+  voiceSubmitClip: 'voice:submit-clip',
+  voiceGetAudio: 'voice:get-audio',
+  voiceStop: 'voice:stop',
+  petSpeechEnded: 'pet:speech-ended',
   labListSources: 'lab:list-sources',
   labCapture: 'lab:capture',
   labRecordSent: 'lab:record-sent',
@@ -76,6 +82,8 @@ export interface HostStatus {
   recovered: boolean;
   /** 对话与模型服务状态（W-07）。 */
   chat: ChatStatus;
+  /** 语音状态（W-17/W-18）：播报队列与最近错误，不含音频数据。 */
+  voice: VoiceStatus;
 }
 
 export interface DragPayload {
@@ -120,6 +128,15 @@ export interface XiaomuApi {
     setIgnoreMouse(ignore: boolean): void;
     drag(payload: DragPayload): void;
     clicked(): void;
+    /** 播放结束回报（含被停止、失败、无音频设备）。 */
+    speechEnded(audioRef: string): void;
+  };
+  voice: {
+    /** 提交一段录音（ArrayBuffer 走 IPC 结构化克隆）；主进程转写后作为一轮问题提交。 */
+    submitClip(data: ArrayBuffer, mime: string): Promise<{ ok: boolean; reason?: string; message?: string; text?: string }>;
+    /** 取播报音频（只在内存里，按 audioRef 一次性使用）。 */
+    getAudio(audioRef: string): Promise<{ dataUrl: string; mime: string } | null>;
+    stop(): Promise<HostStatus>;
   };
   host: {
     getState(): Promise<HostStatus>;

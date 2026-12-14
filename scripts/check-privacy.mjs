@@ -41,9 +41,9 @@ const rules = [
   },
   {
     id: 'P-MEDIA',
-    describe: 'getUserMedia 只允许出现在平台样机渲染页（不进入产品链路）',
+    describe: 'getUserMedia 只允许出现在对话面板（按住说话）与平台样机页面',
     test: (rel, text) => {
-      if (rel.startsWith('renderer/lab/')) return [];
+      if (rel.startsWith('renderer/bubble/') || rel.startsWith('renderer/lab/')) return [];
       return text.includes('getUserMedia') ? ['getUserMedia'] : [];
     },
   },
