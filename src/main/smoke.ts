@@ -110,11 +110,13 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
   );
 
   // 待机 CPU 采样：这里只做短时 sanity（30 分钟门槛需要长跑，见验收记录）。
+  // Chromium 的 percentCPUUsage 在采样间隔抖动时可能返回负值，按 0 处理。
   const cpuSamples: number[] = [];
   for (let index = 0; index < 5; index += 1) {
     await sleep(500);
     const metrics = app.getAppMetrics();
-    cpuSamples.push(metrics.reduce((sum, metric) => sum + metric.cpu.percentCPUUsage, 0));
+    const total = metrics.reduce((sum, metric) => sum + Math.max(0, metric.cpu.percentCPUUsage), 0);
+    cpuSamples.push(total);
   }
   const cpuAvg = cpuSamples.reduce((sum, value) => sum + value, 0) / cpuSamples.length;
   add(
