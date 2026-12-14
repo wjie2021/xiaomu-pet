@@ -6,6 +6,14 @@ import type { DailyUsage } from './usage.ts';
 
 export type TranscriptRole = 'user' | 'assistant' | 'error' | 'system';
 
+/** 已确认、等待随下一条消息发送的截图（只在主进程内存里）。 */
+export interface ImageAttachment {
+  capturedAt: string;
+  sourceLabel: string;
+  width: number;
+  height: number;
+}
+
 export interface TranscriptEntry {
   id: string;
   role: TranscriptRole;
@@ -16,6 +24,10 @@ export interface TranscriptEntry {
   errorCode?: string;
   retryable?: boolean;
   at: number;
+  /** 本轮是否使用了截图，以及截图元数据（不含图像数据）。 */
+  withImage?: boolean;
+  imageCapturedAt?: string;
+  imageSourceLabel?: string;
 }
 
 export interface UsageSummary {
@@ -45,6 +57,8 @@ export interface ChatStatus {
   tokenBudget: number | null;
   /** 今日累计用量（只含计数，不含正文）。 */
   today: DailyUsage;
+  /** 已确认、待随下一条消息发送的截图；null 表示纯文字。 */
+  pendingImage: ImageAttachment | null;
   transcript: TranscriptEntry[];
 }
 
@@ -90,6 +104,7 @@ export function createEmptyChatStatus(): ChatStatus {
       totalTokens: 0,
       unknownUsageCalls: 0,
     },
+    pendingImage: null,
     transcript: [],
   };
 }

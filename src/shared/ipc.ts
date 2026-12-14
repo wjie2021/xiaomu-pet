@@ -9,7 +9,7 @@ import type { AppSettings, PetSnapshot } from './state.ts';
 import type { ChatStatus, ModelConfigInput, ModelConfigView } from './chat.ts';
 
 export type { AppSettings, PetSnapshot } from './state.ts';
-export type { ChatStatus, ModelConfigInput, ModelConfigView, TranscriptEntry, TranscriptRole } from './chat.ts';
+export type { ChatStatus, ModelConfigInput, ModelConfigView, TranscriptEntry, TranscriptRole, ImageAttachment } from './chat.ts';
 
 export const IPC = {
   petReady: 'pet:ready',
@@ -40,6 +40,12 @@ export const IPC = {
   modelSetConfig: 'model:set-config',
   modelClearConfig: 'model:clear-config',
   hostSetBudget: 'host:set-budget',
+  captureOpen: 'capture:open',
+  captureListSources: 'capture:list-sources',
+  captureTake: 'capture:take',
+  captureConfirm: 'capture:confirm',
+  captureCancel: 'capture:cancel',
+  chatClearImage: 'chat:clear-image',
   labListSources: 'lab:list-sources',
   labCapture: 'lab:capture',
   labRecordSent: 'lab:record-sent',
@@ -93,6 +99,12 @@ export interface CaptureResult {
   dataUrl: string;
 }
 
+/** 截图预览：确认前只在内存里，取消即丢弃。 */
+export interface CapturePreview extends CaptureResult {
+  capturedAt: string;
+  sourceLabel: string;
+}
+
 export interface LabStats {
   captured: number;
   sent: number;
@@ -136,6 +148,19 @@ export interface XiaomuApi {
     getModelConfig(): Promise<ModelConfigView>;
     setModelConfig(config: ModelConfigInput): Promise<{ ok: boolean; error?: string }>;
     clearModelConfig(): Promise<{ ok: boolean }>;
+    /** 移除待发送的截图（不发送、不保留）。 */
+    clearImage(): Promise<HostStatus>;
+  };
+  capture: {
+    /** 打开截图选择窗口；暂停状态下拒绝。 */
+    open(): Promise<{ ok: boolean; error?: string }>;
+    listSources(): Promise<CaptureSourceInfo[]>;
+    /** 捕获所选来源到内存并返回预览（不发送、不落盘）。 */
+    take(sourceId: string): Promise<CapturePreview>;
+    /** 确认使用这张截图（挂到对话输入上等待发送）。 */
+    confirm(): Promise<HostStatus>;
+    /** 取消并丢弃预览。 */
+    cancel(): Promise<void>;
   };
   settings: {
     /** 本地每日 token 预算；null 表示不限制。 */

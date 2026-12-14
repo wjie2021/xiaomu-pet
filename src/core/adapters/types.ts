@@ -12,6 +12,16 @@ export interface ChatMessage {
   content: string;
 }
 
+/** 本轮附带的截图（仅内存，只对本轮有效；不写盘、不进入历史上下文）。 */
+export interface ChatImage {
+  dataUrl: string;
+  mime: string;
+  /** ISO 时间，用于在提示与界面里标注「截图时间」。 */
+  capturedAt: string;
+  /** 来源描述（显示器/窗口名称），仅用于提示与界面展示。 */
+  sourceLabel?: string;
+}
+
 export interface ModelUsage {
   inputTokens?: number;
   outputTokens?: number;
@@ -42,6 +52,8 @@ export type ModelDelta =
 export interface ChatStreamRequest {
   messages: ChatMessage[];
   signal: AbortSignal;
+  /** 本轮截图；不提供时为纯文字请求。 */
+  image?: ChatImage;
 }
 
 export interface ChatModel {

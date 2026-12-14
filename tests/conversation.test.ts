@@ -262,6 +262,48 @@ test('系统提示包含「没有截图不得声称看到屏幕」的约束', ()
   assert.match(messages[0]?.content ?? '', /不能扩大你的权限|无法操作用户的电脑/);
 });
 
+test('V0.2 图片轮：请求携带图片与截图时间提示，原图不进入历史，重试被拒绝', async () => {
+  const h = harness();
+  const image = {
+    dataUrl: 'data:image/png;base64,AAAA',
+    mime: 'image/png',
+    capturedAt: '2026-12-14T04:20:00.000Z',
+  };
+  h.session.submit('这张图里有什么？', { image });
+  await tick();
+  assert.equal(h.model.handles.length, 1);
+  const messages = h.model.requests[0] ?? [];
+  assert.ok(
+    messages.some((message) => message.role === 'system' && message.content.includes('捕获时间 2026-12-14T04:20:00.000Z')),
+    '应附带截图时间提示',
+  );
+  assert.equal(h.session.status().lastTurnHadImage, true);
+
+  h.model.last.push({ type: 'text', text: '截图里有一个导出按钮。' });
+  h.model.last.finish();
+  await tick();
+
+  const nextRequest = h.session.debugMessages('那第二个呢？');
+  assert.equal(JSON.stringify(nextRequest).includes('data:image'), false, '原图不得进入历史上下文');
+  assert.ok(
+    nextRequest.some((message) => message.content.includes('本轮附带截图，捕获时间')),
+    '历史里只保留带时间的文字说明',
+  );
+
+  const retry = h.session.retry();
+  assert.equal(retry.ok, false);
+  assert.equal(retry.reason, 'requires-image', '图片轮重试必须重新预览确认');
+
+  // 纯文字轮之后可以正常重试
+  h.session.submit('那第二个呢？');
+  await tick();
+  h.model.last.push({ type: 'text', text: '第二个是「仅预览」。' });
+  h.model.last.finish();
+  await tick();
+  assert.equal(h.session.status().lastTurnHadImage, false);
+  assert.equal(h.session.retry().ok, true);
+});
+
 test('模拟模型可完整驱动一轮（演示路径不依赖网络）', async () => {
   const events: SessionEvent[] = [];
   const session = new ConversationSession({

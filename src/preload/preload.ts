@@ -50,6 +50,14 @@ const api: XiaomuApi = {
     setModelConfig: (config) =>
       ipcRenderer.invoke(IPC.modelSetConfig, config) as Promise<{ ok: boolean; error?: string }>,
     clearModelConfig: () => ipcRenderer.invoke(IPC.modelClearConfig) as Promise<{ ok: boolean }>,
+    clearImage: () => ipcRenderer.invoke(IPC.chatClearImage) as Promise<HostStatus>,
+  },
+  capture: {
+    open: () => ipcRenderer.invoke(IPC.captureOpen) as Promise<{ ok: boolean; error?: string }>,
+    listSources: () => ipcRenderer.invoke(IPC.captureListSources),
+    take: (sourceId) => ipcRenderer.invoke(IPC.captureTake, sourceId),
+    confirm: () => ipcRenderer.invoke(IPC.captureConfirm) as Promise<HostStatus>,
+    cancel: () => ipcRenderer.invoke(IPC.captureCancel) as Promise<void>,
   },
   settings: {
     setTokenBudget: (budget) => ipcRenderer.invoke(IPC.hostSetBudget, budget) as Promise<HostStatus>,

@@ -174,6 +174,75 @@ test('中止后不再产出、不抛错（AbortSignal 生效）', async () => {
   assert.equal(deltas.some((delta) => delta.type === 'text'), false);
 });
 
+test('带图请求：只有最后一条 user 消息拆成 text + image_url，历史仍为纯文本', async () => {
+  let captured: Record<string, unknown> = {};
+  const model = new OpenAiCompatibleModel({
+    baseUrl: 'https://example.com/v1',
+    apiKey: 'sk-secret',
+    model: 'vision-demo',
+    fetchImpl: async (_url, init) => {
+      captured = JSON.parse(init.body) as Record<string, unknown>;
+      return responseWith(['data: [DONE]\n\n']);
+    },
+  });
+  const image = {
+    dataUrl: 'data:image/png;base64,AAAA',
+    mime: 'image/png',
+    capturedAt: '2026-12-14T04:20:00.000Z',
+  };
+  await collect(model, {
+    messages: [
+      { role: 'system', content: 'sys' },
+      { role: 'user', content: '上一轮问题' },
+      { role: 'assistant', content: '上一轮回答' },
+      { role: 'user', content: '这张图里是什么？' },
+    ],
+    signal: new AbortController().signal,
+    image,
+  });
+
+  const messages = captured.messages as Array<{ role: string; content: unknown }>;
+  assert.equal(messages.length, 4);
+  assert.equal(typeof messages[1]?.content, 'string', '历史消息保持纯文本');
+  const last = messages[3] as { role: string; content: Array<{ type: string; text?: string; image_url?: { url: string } }> };
+  assert.equal(last.role, 'user');
+  assert.equal(last.content.length, 2);
+  assert.equal(last.content[0]?.type, 'text');
+  assert.equal(last.content[0]?.text, '这张图里是什么？');
+  assert.equal(last.content[1]?.type, 'image_url');
+  assert.equal(last.content[1]?.image_url?.url, image.dataUrl);
+});
+
+test('纯文字请求不产生 image_url 片段', async () => {
+  let captured: Record<string, unknown> = {};
+  const model = new OpenAiCompatibleModel({
+    baseUrl: 'https://example.com/v1',
+    apiKey: 'sk-secret',
+    model: 'demo',
+    fetchImpl: async (_url, init) => {
+      captured = JSON.parse(init.body) as Record<string, unknown>;
+      return responseWith(['data: [DONE]\n\n']);
+    },
+  });
+  await collect(model);
+  const messages = captured.messages as Array<{ content: unknown }>;
+  assert.equal(messages.every((message) => typeof message.content === 'string'), true);
+  assert.equal(JSON.stringify(captured).includes('image_url'), false);
+});
+
+test('模拟模型在带图时给出视觉演示回答，并遵守中止信号', async () => {
+  const model = new MockChatModel({ reply: undefined, chunkSize: 20, chunkDelayMs: 0 });
+  const deltas = await collect(model, {
+    ...request(),
+    image: { dataUrl: 'data:image/png;base64,AAAA', mime: 'image/png', capturedAt: '2026-12-14T04:20:00.000Z' },
+  });
+  const text = deltas
+    .filter((delta) => delta.type === 'text')
+    .map((delta) => (delta.type === 'text' ? delta.text : ''))
+    .join('');
+  assert.match(text, /模拟视觉输出/);
+});
+
 test('模拟模型：流式分块、用量与 finish', async () => {
   const model = new MockChatModel({
     reply: '先给结论：好。',

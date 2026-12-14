@@ -44,6 +44,7 @@ const targets = [
   { entry: 'src/renderer/pet/pet.ts', out: 'renderer/pet/pet.js', format: 'iife', platform: 'browser', kind: 'renderer' },
   { entry: 'src/renderer/bubble/bubble.ts', out: 'renderer/bubble/bubble.js', format: 'iife', platform: 'browser', kind: 'renderer' },
   { entry: 'src/renderer/lab/lab.ts', out: 'renderer/lab/lab.js', format: 'iife', platform: 'browser', kind: 'renderer' },
+  { entry: 'src/renderer/capture/capture.ts', out: 'renderer/capture/capture.js', format: 'iife', platform: 'browser', kind: 'renderer' },
 ];
 
 const forbidden = {
@@ -78,6 +79,7 @@ const pages = [
   ['src/renderer/pet/index.html', 'renderer/pet/index.html'],
   ['src/renderer/bubble/index.html', 'renderer/bubble/index.html'],
   ['src/renderer/lab/index.html', 'renderer/lab/index.html'],
+  ['src/renderer/capture/index.html', 'renderer/capture/index.html'],
 ];
 for (const [from, to] of pages) {
   const target = path.join(outDir, to);

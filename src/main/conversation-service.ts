@@ -18,6 +18,7 @@ import type {
   TranscriptEntry,
 } from '../shared/chat.ts';
 import type { DailyUsage } from '../shared/usage.ts';
+import type { ImageAttachment } from '../shared/chat.ts';
 import { isOverBudget, type UsageOutcome } from '../core/safety/usage.ts';
 import { nullLogger, type Logger } from '../core/safety/log.ts';
 import type { PetService } from './pet-service.ts';
@@ -71,6 +72,8 @@ export class ConversationService {
   private commandCounter = 0;
   private currentTurnId: string | null = null;
   private turnStartedAt = 0;
+  private pendingImage: (ImageAttachment & { dataUrl: string; mime: string }) | null = null;
+  private lastSubmittedImage: (ImageAttachment & { dataUrl: string; mime: string }) | null = null;
   private idleTimer: NodeJS.Timeout | null = null;
   private disposed = false;
 
@@ -110,8 +113,25 @@ export class ConversationService {
       this.onStatusChanged();
       return { ok: false, reason: 'budget' };
     }
-    const result = this.session.submit(text);
-    if (result.ok) this.onStatusChanged();
+    const result = this.session.submit(
+      text,
+      this.pendingImage
+        ? {
+            image: {
+              dataUrl: this.pendingImage.dataUrl,
+              mime: this.pendingImage.mime,
+              capturedAt: this.pendingImage.capturedAt,
+              sourceLabel: this.pendingImage.sourceLabel,
+            },
+          }
+        : {},
+    );
+    if (result.ok) {
+      // 截图只随这一轮发送：提交成功后立刻从待发送状态移除（VIS-01 一次性授权）。
+      this.lastSubmittedImage = this.pendingImage;
+      this.pendingImage = null;
+      this.onStatusChanged();
+    }
     return result;
   }
 
@@ -122,16 +142,52 @@ export class ConversationService {
 
   retry(): { ok: boolean; reason?: string } {
     const result = this.session.retry();
+    if (!result.ok && result.reason === 'requires-image') {
+      this.pushTranscript({
+        role: 'system',
+        text: '这一轮使用了截图：重试需要重新截图并预览确认，不会重发原图。',
+        turnId: 'system',
+        final: true,
+      });
+      this.logger.info('chat.retry_blocked', { reason: 'requires-image' });
+      this.onStatusChanged();
+      return result;
+    }
     if (result.ok) this.onStatusChanged();
     return result;
   }
 
+  /** 挂上一张已确认的截图，等待随下一条消息发送。 */
+  setPendingImage(image: ImageAttachment & { dataUrl: string; mime: string }): void {
+    this.pendingImage = { ...image };
+    this.logger.info('capture.attached', {
+      sourceKind: image.sourceLabel,
+      width: image.width,
+      height: image.height,
+      withImage: true,
+    });
+    this.onStatusChanged();
+  }
+
+  clearPendingImage(reason: 'user' | 'pause' | 'new-session' | 'turn-done'): void {
+    if (!this.pendingImage) return;
+    this.pendingImage = null;
+    this.logger.info('capture.cleared', { reason, withImage: false });
+    this.onStatusChanged();
+  }
+
+  hasPendingImage(): boolean {
+    return this.pendingImage !== null;
+  }
+
   newSession(): void {
+    this.clearPendingImage('new-session');
     this.session.newSession();
     this.onStatusChanged();
   }
 
   pause(): void {
+    this.clearPendingImage('pause');
     this.session.pause();
     this.onStatusChanged();
   }
@@ -203,6 +259,14 @@ export class ConversationService {
       canRetry: session.canRetry,
       tokenBudget: settings.tokenBudget,
       today: this.usage.today(),
+      pendingImage: this.pendingImage
+        ? {
+            capturedAt: this.pendingImage.capturedAt,
+            sourceLabel: this.pendingImage.sourceLabel,
+            width: this.pendingImage.width,
+            height: this.pendingImage.height,
+          }
+        : null,
       transcript: this.transcript.map((entry) => ({ ...entry })),
     };
   }
@@ -278,9 +342,26 @@ export class ConversationService {
         this.streamingEntryId = null;
         this.turnStartedAt = Date.now();
         this.pet.startTurn(event.turnId);
-        this.pushTranscript({ role: 'user', text: event.userText, turnId: event.turnId, final: true });
+        this.pushTranscript({
+          role: 'user',
+          text: event.userText,
+          turnId: event.turnId,
+          final: true,
+          ...(this.lastSubmittedImage
+            ? {
+                withImage: true,
+                imageCapturedAt: this.lastSubmittedImage.capturedAt,
+                imageSourceLabel: this.lastSubmittedImage.sourceLabel,
+              }
+            : {}),
+        });
         this.apply('playAction', { name: 'think', priority: 'normal' });
-        this.logger.info('turn.started', { turnId: event.turnId, modelId: this.model.id, mode: this.isMock ? 'mock' : 'real' });
+        this.logger.info('turn.started', {
+          turnId: event.turnId,
+          modelId: this.model.id,
+          mode: this.isMock ? 'mock' : 'real',
+          withImage: this.lastSubmittedImage !== null,
+        });
         break;
       }
       case 'turnText': {
@@ -304,8 +385,10 @@ export class ConversationService {
           tokensIn: event.usage.inputTokens ?? 0,
           tokensOut: event.usage.outputTokens ?? 0,
           totalTokens: event.usage.totalTokens ?? 0,
+          withImage: this.lastSubmittedImage !== null,
           ok: true,
         });
+        this.lastSubmittedImage = null;
         break;
       }
       case 'turnFailed': {
@@ -329,6 +412,7 @@ export class ConversationService {
           retryable: event.retryable,
           ok: false,
         });
+        this.lastSubmittedImage = null;
         break;
       }
       case 'turnStopped': {
@@ -344,6 +428,7 @@ export class ConversationService {
           durationMs: Date.now() - this.turnStartedAt,
           turnId: event.turnId,
         });
+        this.lastSubmittedImage = null;
         break;
       }
       case 'contextCleared': {
@@ -381,6 +466,7 @@ export class ConversationService {
   }
 
   private updateStreamingEntry(text: string, turnId: string, final: boolean): void {
+    const image = this.lastSubmittedImage;
     if (this.streamingEntryId === null) {
       const entry: TranscriptEntry = {
         id: `entry-${++this.transcriptCounter}`,
@@ -389,6 +475,9 @@ export class ConversationService {
         turnId,
         final,
         at: Date.now(),
+        ...(image
+          ? { withImage: true, imageCapturedAt: image.capturedAt, imageSourceLabel: image.sourceLabel }
+          : {}),
       };
       this.streamingEntryId = entry.id;
       this.pushTranscriptEntry(entry);
@@ -398,12 +487,29 @@ export class ConversationService {
     if (entry) {
       entry.text = text;
       entry.final = final;
+      if (image) {
+        entry.withImage = true;
+        entry.imageCapturedAt = image.capturedAt;
+        entry.imageSourceLabel = image.sourceLabel;
+      }
     }
   }
 
   private finalizeStreamingEntry(text: string | undefined, turnId: string, modelId?: string): void {
+    const image = this.lastSubmittedImage;
     if (this.streamingEntryId === null) {
-      if (text) this.pushTranscript({ role: 'assistant', text, turnId, final: true, ...(modelId ? { modelId } : {}) });
+      if (text) {
+        this.pushTranscript({
+          role: 'assistant',
+          text,
+          turnId,
+          final: true,
+          ...(modelId ? { modelId } : {}),
+          ...(image
+            ? { withImage: true, imageCapturedAt: image.capturedAt, imageSourceLabel: image.sourceLabel }
+            : {}),
+        });
+      }
       return;
     }
     const entry = this.transcript.find((item) => item.id === this.streamingEntryId);
@@ -411,6 +517,11 @@ export class ConversationService {
       if (text !== undefined) entry.text = text;
       entry.final = true;
       if (modelId) entry.modelId = modelId;
+      if (image) {
+        entry.withImage = true;
+        entry.imageCapturedAt = image.capturedAt;
+        entry.imageSourceLabel = image.sourceLabel;
+      }
       if (!entry.text) {
         // 空回答（例如立刻停止）：不留下空气泡。
         const index = this.transcript.indexOf(entry);

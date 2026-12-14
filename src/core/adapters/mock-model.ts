@@ -23,6 +23,10 @@ const DEFAULT_REPLY =
   '先给结论：这是模拟服务返回的示例回答。\n\n' +
   '真实模型接入后，这里会显示模型的实际流式输出；当前结果只用于验证界面与轮次控制。';
 
+const IMAGE_REPLY =
+  '先给结论：这是一张模拟视觉输出——截图里能看到的主要区域在画面中央。\n\n' +
+  '当前是本地模拟服务：它不会真的理解图像内容。接入支持图像输入的真实模型后，这里会给出基于截图的判断。';
+
 export class MockChatModel implements ChatModel {
   readonly id: string;
   private readonly options: MockModelOptions;
@@ -47,7 +51,13 @@ export class MockChatModel implements ChatModel {
 
     const reply = this.options.reply;
     const text =
-      typeof reply === 'function' ? reply(request) : typeof reply === 'string' ? reply : DEFAULT_REPLY;
+      typeof reply === 'function'
+        ? reply(request)
+        : typeof reply === 'string'
+          ? reply
+          : request.image
+            ? IMAGE_REPLY
+            : DEFAULT_REPLY;
     const chunkSize = Math.max(1, this.options.chunkSize ?? 8);
     const chunkDelay = this.options.chunkDelayMs ?? 30;
 

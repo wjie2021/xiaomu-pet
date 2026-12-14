@@ -26,6 +26,22 @@ function setNote(message: string, isError = false): void {
   noteEl.classList.toggle('error', isError);
 }
 
+function formatTime(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString('zh-CN');
+}
+
+function renderAttachment(chat: HostStatus['chat']): void {
+  const container = $('attachment');
+  const pending = chat.pendingImage;
+  if (!pending) {
+    container.hidden = true;
+    return;
+  }
+  container.hidden = false;
+  $('attachment-label').textContent = `待发送截图 · ${formatTime(pending.capturedAt)} · ${pending.sourceLabel} · ${pending.width}×${pending.height}`;
+}
+
 function render(next: HostStatus): void {
   status = next;
   const chat = next.chat;
@@ -44,11 +60,13 @@ function render(next: HostStatus): void {
   ($('stop') as HTMLButtonElement).hidden = !chat.active;
   ($('send') as HTMLButtonElement).disabled = chat.active || chat.paused;
   ($('retry') as HTMLButtonElement).hidden = !(chat.lastError?.retryable ?? false);
+  renderAttachment(chat);
   timeUsage(chat);
 
   if (chat.modelNote) setNote(chat.modelNote);
   else if (chat.lastError) setNote(`失败：${chat.lastError.message}`, true);
-  else if (!chat.active) setNote('V0.1 只发送文字问题；本轮未使用截图。');
+  else if (chat.pendingImage) setNote('已附上一张截图：发送时会明确随本轮发出，取消或移除则不会外发。');
+  else if (!chat.active) setNote('只发送文字与本轮确认过的截图；不会发送音频或剪贴板内容。');
 }
 
 function timeUsage(chat: HostStatus['chat']): void {
@@ -81,13 +99,18 @@ function renderTranscript(entries: TranscriptEntry[], active: boolean): void {
     const meta = document.createElement('div');
     meta.className = 'meta';
     if (entry.role === 'assistant') {
+      const imageNote = entry.withImage
+        ? `本轮使用了截图${entry.imageCapturedAt ? `（${formatTime(entry.imageCapturedAt)}）` : ''}`
+        : '本轮未使用截图';
       meta.textContent = entry.final
-        ? `小沐${entry.modelId ? ` · ${entry.modelId}` : ''} · 本轮未使用截图`
-        : '正在回复…';
+        ? `小沐${entry.modelId ? ` · ${entry.modelId}` : ''} · ${imageNote}`
+        : entry.withImage
+          ? '正在看图并回复…'
+          : '正在回复…';
     } else if (entry.role === 'error') {
       meta.textContent = `${entry.errorCode ?? 'error'}${entry.retryable ? ' · 可重试' : ''}`;
     } else if (entry.role === 'user') {
-      meta.textContent = '你';
+      meta.textContent = entry.withImage ? '你 · 含截图' : '你';
     }
     if (meta.textContent) wrapper.append(meta);
     transcriptEl.append(wrapper);
@@ -142,6 +165,16 @@ input.addEventListener('keydown', (event) => {
 });
 input.addEventListener('input', autoGrow);
 $('send').addEventListener('click', () => void send());
+$('capture').addEventListener('click', async () => {
+  const result = await api.capture.open();
+  if (!result.ok) setNote(`无法打开看屏幕：${result.error ?? '未知原因'}`, true);
+});
+$('attachment-remove').addEventListener('click', async () => {
+  const next = await api.chat.clearImage();
+  status = next;
+  render(next);
+  setNote('已移除待发送的截图，不会外发。');
+});
 $('stop').addEventListener('click', () => {
   void api.chat.stop();
   setNote('已停止本轮；后续到达的内容不会显示。');

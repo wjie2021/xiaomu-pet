@@ -14,6 +14,7 @@ import {
   globalShortcut,
   ipcMain,
   nativeImage,
+  powerMonitor,
   screen,
   session,
   type MenuItemConstructorOptions,
@@ -21,6 +22,7 @@ import {
 import path from 'node:path';
 import {
   IPC,
+  type CapturePreview,
   type CaptureResult,
   type CaptureSourceInfo,
   type DisplayInfo,
@@ -84,7 +86,11 @@ export class PetApp {
   private petWin: BrowserWindow | null = null;
   private bubbleWin: BrowserWindow | null = null;
   private labWin: BrowserWindow | null = null;
+  private captureWin: BrowserWindow | null = null;
   private tray: Tray | null = null;
+
+  /** 截图预览：确认前只在内存里，取消即丢弃（PRD §6）。 */
+  private pendingPreview: (CapturePreview & { mime: string }) | null = null;
 
   private ignoreMouse = true;
   private dragState: DragState | null = null;
@@ -162,6 +168,7 @@ export class PetApp {
       this.registerShortcut();
       this.registerDisplayListeners();
       this.registerPermissionPolicy();
+      this.registerLockHandling();
     }
     // 对话面板按需创建：待机时只有一个宠物窗口，减少常驻内存（R-04）。
     if (this.store.get().bubbleOpen) {
@@ -192,8 +199,8 @@ export class PetApp {
     };
   }
 
-  get windows(): { pet: BrowserWindow | null; bubble: BrowserWindow | null; lab: BrowserWindow | null } {
-    return { pet: this.petWin, bubble: this.bubbleWin, lab: this.labWin };
+  get windows(): { pet: BrowserWindow | null; bubble: BrowserWindow | null; lab: BrowserWindow | null; capture: BrowserWindow | null } {
+    return { pet: this.petWin, bubble: this.bubbleWin, lab: this.labWin, capture: this.captureWin };
   }
 
   get diagnostics(): {
@@ -206,6 +213,8 @@ export class PetApp {
     logFile: string;
     usageFile: string;
     today: DailyUsage;
+    pendingCapture: boolean;
+    chatPendingImage: boolean;
   } {
     return {
       ignoreMouse: this.ignoreMouse,
@@ -217,6 +226,8 @@ export class PetApp {
       logFile: this.logSink.filePath,
       usageFile: this.usageStore.filePath,
       today: this.usageStore.today(),
+      pendingCapture: this.pendingPreview !== null,
+      chatPendingImage: this.conversation?.hasPendingImage() ?? false,
     };
   }
 
@@ -511,6 +522,10 @@ export class PetApp {
     else this.conversation?.resume();
     this.store.patch({ paused });
     if (paused) this.closeBubble();
+    if (paused) {
+      this.pendingPreview = null;
+      if (this.captureWin && !this.captureWin.isDestroyed()) this.captureWin.close();
+    }
     this.logger.info('host.paused', { paused });
     this.broadcast();
     this.refreshTray();
@@ -784,6 +799,134 @@ export class PetApp {
     };
   }
 
+  // -------------------------------------------------------------------- 截图
+
+  openCapture(): { ok: boolean; error?: string } {
+    if (this.store.get().paused) return { ok: false, error: '已暂停：恢复后才能截图' };
+    if (this.captureWin && !this.captureWin.isDestroyed()) {
+      this.captureWin.show();
+      this.captureWin.focus();
+      return { ok: true };
+    }
+    const win = new BrowserWindow({
+      width: 840,
+      height: 700,
+      title: '小沐 · 看屏幕（预览确认）',
+      show: false,
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: path.join(distDir, 'preload', 'preload.cjs'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    });
+    this.captureWin = win;
+    win.webContents.on('will-navigate', (event) => event.preventDefault());
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.on('closed', () => {
+      this.captureWin = null;
+      this.pendingPreview = null;
+    });
+    win.once('ready-to-show', () => win.show());
+    void win.loadFile(rendererFile('capture'));
+    return { ok: true };
+  }
+
+  /** 允许用户选择的来源：排除小沐自己的窗口（VIS-01「排除桌宠自身」）。 */
+  async listChatCaptureSources(): Promise<CaptureSourceInfo[]> {
+    const sources = await desktopCapturer.getSources({
+      types: ['screen', 'window'],
+      thumbnailSize: { width: 240, height: 135 },
+      fetchWindowIcons: false,
+    });
+    return sources
+      .filter((source) => !/小沐|xiaomu/i.test(source.name))
+      .map((source) => ({
+        id: source.id,
+        name: source.name,
+        kind: source.id.startsWith('screen') ? 'screen' : 'window',
+        thumbnail: source.thumbnail.toDataURL(),
+      }));
+  }
+
+  async takeCapture(sourceId: string): Promise<CapturePreview> {
+    if (this.store.get().paused) throw new Error('已暂停：恢复后才能截图');
+    const sources = await desktopCapturer.getSources({
+      types: ['screen', 'window'],
+      thumbnailSize: { width: 1920, height: 1080 },
+      fetchWindowIcons: false,
+    });
+    const source = sources.find((item) => item.id === sourceId);
+    if (!source) throw new Error(`截图源不存在：${sourceId}`);
+    const size = source.thumbnail.getSize();
+    const capturedAt = new Date().toISOString();
+    const preview: CapturePreview & { mime: string } = {
+      sourceId,
+      width: size.width,
+      height: size.height,
+      dataUrl: source.thumbnail.toDataURL(),
+      capturedAt,
+      sourceLabel: source.name,
+      mime: 'image/png',
+    };
+    this.pendingPreview = preview;
+    this.stats.captured += 1;
+    this.logger.info('capture.preview', {
+      sourceKind: source.id.startsWith('screen') ? 'screen' : 'window',
+      width: size.width,
+      height: size.height,
+    });
+    return {
+      sourceId,
+      width: preview.width,
+      height: preview.height,
+      dataUrl: preview.dataUrl,
+      capturedAt,
+      sourceLabel: preview.sourceLabel,
+    };
+  }
+
+  /** 确认使用这张截图：挂到对话输入上，等待随下一条消息发送。 */
+  confirmCapture(): HostStatus {
+    const preview = this.pendingPreview;
+    if (!preview) throw new Error('没有待确认的截图');
+    this.pendingPreview = null;
+    this.conversation?.setPendingImage({
+      dataUrl: preview.dataUrl,
+      mime: preview.mime,
+      capturedAt: preview.capturedAt,
+      sourceLabel: preview.sourceLabel,
+      width: preview.width,
+      height: preview.height,
+    });
+    if (this.captureWin && !this.captureWin.isDestroyed()) this.captureWin.close();
+    this.openBubble();
+    this.broadcast();
+    return this.status();
+  }
+
+  cancelCapture(): void {
+    const had = this.pendingPreview !== null;
+    this.pendingPreview = null;
+    if (this.captureWin && !this.captureWin.isDestroyed()) this.captureWin.close();
+    if (had) this.logger.info('capture.cancelled');
+    this.broadcast();
+  }
+
+  private registerLockHandling(): void {
+    // 锁屏 / 休眠：释放缓冲、取消未发送的截图，并停止在途轮次（PRD §6 / SAFE-01）。
+    const onLock = () => {
+      this.pendingPreview = null;
+      if (this.captureWin && !this.captureWin.isDestroyed()) this.captureWin.close();
+      this.conversation?.clearPendingImage('pause');
+      this.conversation?.stop();
+      this.logger.info('host.locked');
+    };
+    powerMonitor.on('lock-screen', onLock);
+    powerMonitor.on('suspend', onLock);
+  }
+
   // -------------------------------------------------------------------- 演示
 
   /** A02 的窗口内演示：待机 → 思考 → 气泡 → 点头 → 播报 → 停止。 */
@@ -857,6 +1000,16 @@ export class PetApp {
     ipcMain.handle(IPC.modelSetConfig, (_event, input: ModelConfigInput) => this.setModelConfig(input));
     ipcMain.handle(IPC.modelClearConfig, () => this.clearModelConfig());
     ipcMain.handle(IPC.hostSetBudget, (_event, budget: number | null) => this.setTokenBudget(budget === null ? null : Number(budget)));
+    ipcMain.handle(IPC.chatClearImage, () => {
+      this.conversation?.clearPendingImage('user');
+      this.broadcast();
+      return this.status();
+    });
+    ipcMain.handle(IPC.captureOpen, () => this.openCapture());
+    ipcMain.handle(IPC.captureListSources, () => this.listChatCaptureSources());
+    ipcMain.handle(IPC.captureTake, (_event, sourceId: string) => this.takeCapture(String(sourceId)));
+    ipcMain.handle(IPC.captureConfirm, () => this.confirmCapture());
+    ipcMain.handle(IPC.captureCancel, () => this.cancelCapture());
     ipcMain.handle(IPC.labListSources, () => this.listCaptureSources());
     ipcMain.handle(IPC.labCapture, (_event, sourceId: string) => this.captureSource(String(sourceId)));
     ipcMain.handle(IPC.labRecordSent, () => this.recordSent());

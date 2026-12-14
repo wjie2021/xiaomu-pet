@@ -4,6 +4,7 @@
  * 只发文字（V0.1）：`POST {baseUrl}/chat/completions`，`stream: true`，解析 SSE 增量。
  * 密钥由主进程注入，不进渲染进程、不进日志；此文件不发任何请求，除非上层调用 stream()。
  */
+import type { ChatImage, ChatMessage } from './types.ts';
 import {
   classifyHttpStatus,
   type ChatModel,
@@ -70,7 +71,7 @@ export class OpenAiCompatibleModel implements ChatModel {
         },
         body: JSON.stringify({
           model: this.model,
-          messages: request.messages.map((message) => ({ role: message.role, content: message.content })),
+          messages: buildWireMessages(request.messages, request.image),
           stream: true,
           ...(this.includeUsage ? { stream_options: { include_usage: true } } : {}),
         }),
@@ -144,6 +145,29 @@ interface ParsedChunk {
   text?: string;
   usage?: ModelUsage;
   finishReason?: 'stop' | 'length';
+}
+
+type WireContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+
+/**
+ * 组装请求消息：只有最后一条 user 消息附图，把文字与图片拆成 content parts。
+ * 历史消息永远只有文字——原图不会重传（VIS-03）。
+ */
+export function buildWireMessages(
+  messages: ChatMessage[],
+  image?: ChatImage,
+): Array<{ role: string; content: string | WireContentPart[] }> {
+  return messages.map((message, index) => {
+    const isLast = index === messages.length - 1;
+    if (image && isLast && message.role === 'user') {
+      const parts: WireContentPart[] = [
+        { type: 'text', text: message.content },
+        { type: 'image_url', image_url: { url: image.dataUrl } },
+      ];
+      return { role: message.role, content: parts };
+    }
+    return { role: message.role, content: message.content };
+  });
 }
 
 function parseSsePayload(payload: string): ParsedChunk | 'invalid' {

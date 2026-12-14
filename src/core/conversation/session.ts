@@ -10,7 +10,7 @@
  * 3. 失败必须上报，不得伪装成正常回答；
  * 4. 不自动重发，避免重复计费（只允许用户手动重试）。
  */
-import type { ChatMessage, ChatModel, ModelError, ModelUsage } from '../adapters/types.ts';
+import type { ChatImage, ChatMessage, ChatModel, ModelError, ModelUsage } from '../adapters/types.ts';
 import { mergeUsage } from '../adapters/types.ts';
 import { buildMessages, SYSTEM_PROMPT } from './prompt.ts';
 
@@ -64,6 +64,8 @@ export interface SessionStatus {
   omittedTurns: number;
   lastUserText: string | null;
   canRetry: boolean;
+  /** 最近一轮是否附带截图：图片轮的重试必须先重新预览确认（VIS-01）。 */
+  lastTurnHadImage: boolean;
 }
 
 export interface ConversationSessionOptions {
@@ -84,6 +86,8 @@ interface ActiveTurn {
   active: boolean;
   text: string;
   timedOut: boolean;
+  /** 本轮附带的截图（只在本轮有效，收尾后释放）。 */
+  image?: ChatImage;
   /** 本轮实际消耗的用量（与累计值分开，供用量统计使用）。 */
   usage: ModelUsage;
 }
@@ -103,6 +107,7 @@ export class ConversationSession {
   private totalUsage: ModelUsage = {};
   private lastError: ModelError | null = null;
   private lastUserText: string | null = null;
+  private lastTurnHadImage = false;
   private lastActivityAt = 0;
   private disposed = false;
 
@@ -139,11 +144,15 @@ export class ConversationSession {
       omittedTurns: this.omittedTurns,
       lastUserText: this.lastUserText,
       canRetry: this.lastUserText !== null,
+      lastTurnHadImage: this.lastTurnHadImage,
     };
   }
 
   /** 提交一轮问题；已有轮次会被取消（以新轮为准）。 */
-  submit(userText: string, options: { isRetry?: boolean } = {}): { ok: boolean; turnId?: string; reason?: string } {
+  submit(
+    userText: string,
+    options: { image?: ChatImage; isRetry?: boolean } = {},
+  ): { ok: boolean; turnId?: string; reason?: string } {
     if (this.disposed) return { ok: false, reason: 'disposed' };
     const text = userText.trim();
     if (!text) {
@@ -161,6 +170,7 @@ export class ConversationSession {
     const turn: ActiveTurn = {
       id: this.newId(),
       userText: text,
+      ...(options.image ? { image: options.image } : {}),
       controller: new AbortController(),
       timer: null,
       firstChunkArrived: false,
@@ -171,6 +181,7 @@ export class ConversationSession {
     };
     this.current = turn;
     this.lastUserText = text;
+    this.lastTurnHadImage = options.image !== undefined;
     this.lastError = null;
     this.lastActivityAt = this.now();
     if (!options.isRetry) {
@@ -199,6 +210,8 @@ export class ConversationSession {
 
   retry(): { ok: boolean; turnId?: string; reason?: string } {
     if (this.lastUserText === null) return { ok: false, reason: 'no-turn' };
+    // 图片轮不能被静默重试：必须重新截图并预览确认（VIS-01 / PRD §4.2）。
+    if (this.lastTurnHadImage) return { ok: false, reason: 'requires-image' };
     return this.submit(this.lastUserText, { isRetry: true });
   }
 
@@ -235,17 +248,22 @@ export class ConversationSession {
   }
 
   /** 仅用于测试/诊断：当前会发给模型的消息（不含密钥）。 */
-  debugMessages(userText: string): ChatMessage[] {
+  debugMessages(userText: string, image?: ChatImage): ChatMessage[] {
     return buildMessages(this.context, userText, {
       omittedTurns: this.omittedTurns,
       systemPrompt: this.config.systemPrompt,
+      ...(image ? { image } : {}),
     });
   }
 
   private async runTurn(turn: ActiveTurn): Promise<void> {
-    const messages = this.debugMessages(turn.userText);
+    const messages = this.debugMessages(turn.userText, turn.image);
     try {
-      for await (const delta of this.model.stream({ messages, signal: turn.controller.signal })) {
+      for await (const delta of this.model.stream({
+        messages,
+        signal: turn.controller.signal,
+        ...(turn.image ? { image: turn.image } : {}),
+      })) {
         if (!turn.active || this.current !== turn) return;
         if (delta.type === 'text') {
           if (!delta.text) continue;
@@ -292,7 +310,8 @@ export class ConversationSession {
     this.clearTimer(turn);
     this.current = null;
     this.lastActivityAt = this.now();
-    this.pushContext(turn.userText, turn.text);
+    this.pushContext(turn.userText, turn.text, turn.image);
+    turn.image = undefined; // 图片只在本轮有效，立即释放引用。
     this.emit({
       type: 'turnFinished',
       turnId: turn.id,
@@ -334,6 +353,7 @@ export class ConversationSession {
     this.clearTimer(turn);
     this.current = null;
     turn.controller.abort();
+    turn.image = undefined;
     this.emit({ type: 'turnStopped', turnId: turn.id, reason });
   }
 
@@ -344,9 +364,12 @@ export class ConversationSession {
     }
   }
 
-  private pushContext(userText: string, assistantText: string): void {
+  private pushContext(userText: string, assistantText: string, image?: ChatImage): void {
     if (!assistantText) return;
-    this.context.push({ role: 'user', content: userText }, { role: 'assistant', content: assistantText });
+    const userContent = image
+      ? `${userText}（本轮附带截图，捕获时间 ${image.capturedAt}）`
+      : userText;
+    this.context.push({ role: 'user', content: userContent }, { role: 'assistant', content: assistantText });
     this.trimContext();
   }
 

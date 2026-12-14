@@ -209,6 +209,33 @@
       #settings.open {
         display: flex;
       }
+      .attachment {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #24323a;
+        border: 1px solid #3a5560;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+        color: var(--text);
+      }
+      .attachment[hidden] {
+        display: none;
+      }
+      .attachment button {
+        background: transparent;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        border-radius: 6px;
+        padding: 2px 8px;
+        cursor: pointer;
+        font-size: 11px;
+      }
+      .attachment button:hover {
+        border-color: var(--error);
+        color: var(--error);
+      }
       #settings label {
         font-size: 11px;
         color: var(--muted);
@@ -247,8 +274,13 @@
     </main>
 
     <footer>
+      <div id="attachment" class="attachment" hidden>
+        <span id="attachment-label"></span>
+        <button id="attachment-remove">移除截图</button>
+      </div>
       <div class="row">
         <textarea id="input" rows="1" placeholder="问点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <button class="action" id="capture" title="看屏幕（先预览再确认发送）">📷</button>
         <button class="action primary" id="send">发送</button>
         <button class="action" id="stop" hidden>停止</button>
       </div>

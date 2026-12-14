@@ -255,6 +255,82 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
       `contextTurns=${afterNew.contextTurns}`,
     );
 
+    // W-12 / A04：截图选择与预览确认（来源枚举、排除自己、预览、确认/取消）
+    const opened = petApp.openCapture();
+    await sleep(600);
+    const captureSources = await petApp.listChatCaptureSources();
+    const screens = captureSources.filter((source) => source.kind === 'screen');
+    add(
+      'capture-self-excluded',
+      opened.ok && screens.length >= 1 && captureSources.every((source) => !/小沐/.test(source.name)),
+      `sources=${captureSources.length} screens=${screens.length}`,
+    );
+    const preview = await petApp.takeCapture(screens[0]!.id);
+    const previewOk = preview.width > 0 && preview.dataUrl.startsWith('data:image/png');
+    add(
+      'capture-preview',
+      previewOk && petApp.diagnostics.pendingCapture && preview.capturedAt.length > 0,
+      `${preview.width}x${preview.height} 来源=${preview.sourceLabel}`,
+    );
+
+    // 取消路径：确认前取消不得留下任何待发送截图
+    petApp.cancelCapture();
+    add('capture-cancel', !petApp.diagnostics.pendingCapture && !petApp.diagnostics.chatPendingImage, '取消后无待发送截图');
+
+    // 确认路径：确认后挂到对话输入，随下一条消息发送一次
+    await petApp.takeCapture(screens[0]!.id);
+    const confirmed = petApp.confirmCapture();
+    add(
+      'capture-confirm',
+      !!confirmed.chat.pendingImage && petApp.diagnostics.chatPendingImage,
+      `pending=${confirmed.chat.pendingImage?.sourceLabel ?? 'null'}`,
+    );
+
+    petApp.sendChat('这张截图里能看到什么？');
+    const visionAnswered = await waitFor(() => {
+      const chat = conversation.status();
+      return !chat.active && chat.transcript.some((entry) => entry.role === 'assistant' && entry.final && entry.withImage);
+    }, 8000);
+    const visionStatus = conversation.status();
+    const visionEntry = [...visionStatus.transcript].reverse().find((entry) => entry.role === 'assistant');
+    add(
+      'vision-mock-reply',
+      visionAnswered && !!visionEntry?.withImage && visionStatus.pendingImage === null,
+      `withImage=${visionEntry?.withImage} pending=${visionStatus.pendingImage !== null}`,
+    );
+
+    // 图片轮重试必须重新预览确认（VIS-01）
+    const blockedRetry = conversation.retry();
+    add(
+      'image-retry-blocked',
+      !blockedRetry.ok && blockedRetry.reason === 'requires-image',
+      `ok=${blockedRetry.ok} reason=${blockedRetry.reason ?? ''}`,
+    );
+
+    // 暂停时拒绝新的截图（SAFE-01）
+    petApp.setPaused(true);
+    const pausedCapture = petApp.openCapture();
+    petApp.setPaused(false);
+    add('capture-paused-refused', !pausedCapture.ok, pausedCapture.error ?? '未返回错误');
+
+    // 对话面板在「用过截图」后的界面证据（只含我们自己的 UI 与测试文本）
+    if (petApp.windows.bubble) {
+      petApp.windows.bubble.showInactive();
+      await sleep(400);
+      const imageUi = await petApp.windows.bubble.capturePage();
+      const size = imageUi.getSize();
+      if (size.width > 0) writeFileSync(path.join(outDir, 'bubble-image.png'), imageUi.toPNG());
+      add('image-ui-capture', size.width > 200 && size.height > 200, `${size.width}x${size.height}`);
+    }
+
+    // 日志与状态里不得出现图像数据（P3）
+    const imageLogText = readFileSync(petApp.diagnostics.logFile, 'utf8');
+    add(
+      'image-not-in-log',
+      !imageLogText.includes('data:image') && imageLogText.includes('capture.preview') && imageLogText.includes('capture.attached'),
+      '日志只有 capture.preview/capture.attached 事件与尺寸',
+    );
+
     // 模型配置校验与密钥存放（ADR-0004）：非法地址被拒绝，且不产生明文密钥文件。
     const invalid = petApp.setModelConfig({ baseUrl: 'not-a-url', model: 'x', apiKey: 'sk-should-not-be-saved' });
     const credentialFile = path.join(userDataDir, 'credential.bin');

@@ -50,6 +50,8 @@ const ALLOWED_KEYS = new Set([
   'version',
   'stage',
   'kind',
+  'withImage',
+  'hasImage',
 ]);
 
 const SENSITIVE_KEY = /(text|body|content|message|prompt|answer|reply|image|audio|clipboard|key|secret|password|authorization|cookie|credential)/i;
