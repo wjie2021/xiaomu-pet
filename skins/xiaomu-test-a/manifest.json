@@ -56,6 +56,28 @@
         "frames/error-1.png"
       ],
       "loop": "hold"
+    },
+    "rest": {
+      "frames": [
+        "frames/rest-1.png",
+        "frames/rest-2.png"
+      ],
+      "loop": "loop"
+    },
+    "stretch": {
+      "frames": [
+        "frames/stretch-1.png",
+        "frames/stretch-2.png",
+        "frames/stretch-3.png"
+      ],
+      "loop": "once"
+    },
+    "look": {
+      "frames": [
+        "frames/look-1.png",
+        "frames/look-2.png"
+      ],
+      "loop": "hold"
     }
   },
   "sounds": {

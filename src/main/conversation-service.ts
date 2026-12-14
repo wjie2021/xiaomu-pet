@@ -47,6 +47,8 @@ export interface ConversationServiceOptions {
   onPetEvent?: (events: PetEvent[]) => void;
   /** 记忆变化后由宿主落盘并广播。 */
   onMemoryChanged?: () => void;
+  /** 一轮问题被接收时通知宿主（生命系统用来累计熟悉度，不传正文）。 */
+  onTurnStarted?: () => void;
   /** 冒烟/离线模式：强制模拟服务，不读密钥。 */
   forceMock?: boolean;
   mockChunkDelayMs?: number;
@@ -99,6 +101,7 @@ export class ConversationService {
     this.memory = options.memory;
     this.memoryStorageEncrypted = options.memoryStorageEncrypted;
     this.onMemoryChanged = options.onMemoryChanged ?? (() => undefined);
+    this.onTurnStarted = options.onTurnStarted ?? null;
     this.logger = options.logger ?? nullLogger;
     this.onStatusChanged = options.onStatusChanged;
     this.onPetEvent = options.onPetEvent;

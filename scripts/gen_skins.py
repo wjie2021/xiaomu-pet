@@ -156,6 +156,22 @@ def frames_for(p: dict, action: str) -> list[Image.Image]:
         ]
     if action == "error":
         return [draw_creature(p, dy=2, eyes="cross", mouth="flat")]
+    if action == "rest":
+        return [
+            draw_creature(p, dy=6, eyes="closed", mouth="flat", ears_up=False),
+            draw_creature(p, dy=8, eyes="closed", mouth="flat", ears_up=False),
+        ]
+    if action == "stretch":
+        return [
+            draw_creature(p, dy=-6, eyes="closed", mouth="o", ears_up=True),
+            draw_creature(p, dy=-10, eyes="closed", mouth="open", ears_up=True),
+            draw_creature(p, dy=0, eyes="open", mouth="smile", ears_up=True),
+        ]
+    if action == "look":
+        return [
+            draw_creature(p, dy=0, eyes="big", mouth="smile", look=(-2, 0)),
+            draw_creature(p, dy=0, eyes="big", mouth="smile", look=(2, 0)),
+        ]
     raise ValueError(f"unknown action: {action}")
 
 
@@ -186,7 +202,7 @@ def build_skin(skin_id: str, actions: list[str], *, with_sound: bool) -> None:
     manifest_actions = {}
     for action in actions:
         names = []
-        loop = {"idle": "loop", "nod": "once", "error": "hold"}.get(action, "once")
+        loop = {"idle": "loop", "nod": "once", "error": "hold", "rest": "loop", "look": "hold"}.get(action, "once")
         for index, frame in enumerate(frames_for(p, action), start=1):
             name = f"frames/{action}-{index}.png"
             frame.save(target / name, format="PNG")
@@ -228,11 +244,11 @@ def build_skin(skin_id: str, actions: list[str], *, with_sound: bool) -> None:
 
 def main() -> None:
     SKINS_DIR.mkdir(exist_ok=True)
-    build_skin("xiaomu-test-a", ["idle", "listen", "think", "speak", "nod", "error"], with_sound=True)
+    build_skin("xiaomu-test-a", ["idle", "listen", "think", "speak", "nod", "error", "rest", "stretch", "look"], with_sound=True)
     # B 皮肤故意缺少 nod：A02 用它验证「缺动作回退 idle + unsupported_action」。
     build_skin("xiaomu-test-b", ["idle", "listen", "think", "speak"], with_sound=False)
     # 示例包：完整动作，供非开发者改色/参照（SKIN-01）。
-    build_skin("xiaomu-example", ["idle", "listen", "think", "speak", "nod", "error"], with_sound=True)
+    build_skin("xiaomu-example", ["idle", "listen", "think", "speak", "nod", "error", "rest", "stretch", "look"], with_sound=True)
     readme = SKINS_DIR / "README.md"
     readme.write_text(
         "# 测试皮肤\n\n"

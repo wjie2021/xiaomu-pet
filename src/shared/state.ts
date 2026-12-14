@@ -33,6 +33,8 @@ export interface AppSettings {
   memoryEnabled: boolean;
   /** 表达风格（CHAR-01）：只改语气与动作强度，不改事实与权限。 */
   personaStyle: 'concise' | 'warm';
+  /** 生命状态的持久化部分（熟悉度/互动计数）；不含任何对话内容（ADR-0012）。 */
+  life: { familiarity: number; interactions: number };
 }
 
 export type PetVisualState = 'idle' | 'listen' | 'think' | 'speak' | 'error';

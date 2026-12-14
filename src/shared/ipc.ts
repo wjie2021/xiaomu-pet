@@ -12,6 +12,7 @@ import type { MemoryStatus } from './memory.ts';
 import type { MemoryEntry } from './memory.ts';
 import type { PersonaStyle } from './persona.ts';
 import type { SkinLibraryEntry } from './skin.ts';
+import type { LifeStatus } from './life.ts';
 
 export type { SkinLibraryEntry } from './skin.ts';
 
@@ -25,6 +26,7 @@ export const IPC = {
   petState: 'pet:state',
   petSetIgnoreMouse: 'pet:set-ignore-mouse',
   petDrag: 'pet:drag',
+  petHover: 'pet:hover',
   petClicked: 'pet:clicked',
   hostGetState: 'host:get-state',
   hostStatus: 'host:status',
@@ -109,6 +111,8 @@ export interface HostStatus {
   memory: MemoryStatus;
   /** 表达风格（CHAR-01）。 */
   personaStyle: PersonaStyle;
+  /** 生命状态（ADR-0012）：活动/心情/精力/熟悉度，不含内容。 */
+  life: LifeStatus;
 }
 
 export interface DragPayload {
@@ -152,6 +156,8 @@ export interface XiaomuApi {
     onState(callback: (status: HostStatus) => void): () => void;
     setIgnoreMouse(ignore: boolean): void;
     drag(payload: DragPayload): void;
+    /** 鼠标进入/离开宠物本体（生命系统「看过来」；不做全局钩子）。 */
+    hover(entering: boolean): void;
     clicked(): void;
     /** 播放结束回报（含被停止、失败、无音频设备）。 */
     speechEnded(audioRef: string): void;

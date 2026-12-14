@@ -33,7 +33,7 @@ import {
   type LabStats,
 } from '../shared/ipc.ts';
 import type { PetEvent, XmCommand } from '../shared/protocol.ts';
-import { validateCommand } from '../shared/protocol.ts';
+import { validateCommand, PROTOCOL_VERSION } from '../shared/protocol.ts';
 import {
   centerOnDisplay,
   clampWithin,
@@ -56,6 +56,8 @@ import { UsageStore } from './usage-store.ts';
 import { VoiceService } from './voice-service.ts';
 import { MemoryStore } from '../core/memory/store.ts';
 import { MemoryRepository } from './memory-repository.ts';
+import { LifeSystem, type LifeBehavior } from '../core/pet/life/life.ts';
+import type { LifeStatus } from '../shared/life.ts';
 import type { MemoryEntry, MemoryStatus } from '../shared/memory.ts';
 import { MockSpeechToText, MockTextToSpeech, wavTone } from '../core/adapters/speech.ts';
 import { OpenAiCompatibleSpeechToText, OpenAiCompatibleTextToSpeech } from '../core/adapters/openai-speech.ts';
@@ -121,6 +123,10 @@ export class PetApp {
 
   private readonly stats: LabStats = { captured: 0, sent: 0, cancelled: 0, permissionDenials: [] };
   private readonly eventLog: PetEvent[] = [];
+  private life: LifeSystem | null = null;
+  private lifeTimer: ReturnType<typeof setInterval> | null = null;
+  private lifeSeq = 0;
+  private lifeBubbleSeq = 0;
 
   constructor(options: PetAppOptions) {
     this.smoke = options.smoke;
@@ -161,6 +167,7 @@ export class PetApp {
       memory: this.memoryStore,
       memoryStorageEncrypted: () => this.memoryRepository.encryptionAvailable(),
       onMemoryChanged: () => this.persistMemory(),
+      onTurnStarted: () => this.life?.onInteraction('chat'),
       logger: this.logger,
       forceMock: this.smoke,
       mockChunkDelayMs: this.smoke ? 8 : 25,
@@ -173,6 +180,15 @@ export class PetApp {
       },
     });
     this.readyForBroadcast = true;
+    // ADR-0012：生命行为系统（本地状态机，不调用模型、不采集）。
+    this.life = new LifeSystem({
+      onBehavior: (behavior) => this.applyLifeBehavior(behavior),
+      initial: this.store.get().life,
+      onPersist: (snapshot) => {
+        this.store.patch({ life: snapshot });
+      },
+    });
+    this.life.setPaused(this.store.get().paused);
     this.voice = new VoiceService({
       pet: this.service,
       conversation: this.conversation,
@@ -190,7 +206,10 @@ export class PetApp {
     });
     this.conversation.setLifecycleListeners({
       onReply: (text) => this.voice?.speakReply(text),
-      onTurnStarted: () => this.voice?.stopSpeaking('new-turn'),
+      onTurnStarted: () => {
+        this.voice?.stopSpeaking('new-turn');
+        this.life?.onInteraction('chat');
+      },
     });
     this.service.runtime.subscribe((event) => {
       if (event.type === 'speechEnded') this.voice?.onSpeechEnded(event.audioRef);
@@ -222,6 +241,11 @@ export class PetApp {
       setTimeout(() => this.openBubble(), 300);
     }
     this.startTicker();
+    // 生命系统：启动问候 + 每分钟一次状态 tick（本地，不联网）。
+    if (!this.smoke) {
+      setTimeout(() => this.life?.greet(), 1200);
+    }
+    this.lifeTimer = setInterval(() => this.life?.onTick(), 60_000);
     this.broadcast();
   }
 
@@ -234,6 +258,8 @@ export class PetApp {
     this.conversation = null;
     if (this.ticker) clearInterval(this.ticker);
     this.ticker = null;
+    if (this.lifeTimer) clearInterval(this.lifeTimer);
+    this.lifeTimer = null;
     globalShortcut.unregisterAll();
     this.persistPetBounds();
     this.tray?.destroy();
@@ -304,6 +330,16 @@ export class PetApp {
       voice: this.voiceStatus(),
       memory: this.memoryStatus(),
       personaStyle: this.store.get().personaStyle,
+      life: this.life?.status() ?? {
+        activity: 'idle',
+        mood: 'calm',
+        energy: 70,
+        familiarity: 0,
+        interactions: 0,
+        night: false,
+        paused: this.store.get().paused,
+        lastBehavior: null,
+      },
     };
   }
 
@@ -364,6 +400,59 @@ export class PetApp {
     const ok = this.conversation?.setMemoryActive(id, active) ?? false;
     this.broadcast();
     return { ok };
+  }
+
+  /** 生命行为 → 既有表现层命令（playAction / showBubble），不新增通道（ADR-0012）。 */
+  private applyLifeBehavior(behavior: LifeBehavior): void {
+    if (behavior.action) {
+      this.dispatch({
+        version: PROTOCOL_VERSION,
+        id: `life-${++this.lifeSeq}`,
+        turnId: 'host',
+        type: 'playAction',
+        payload: { name: behavior.action, priority: 'low' },
+      });
+    }
+    if (behavior.bubble) {
+      this.dispatch({
+        version: PROTOCOL_VERSION,
+        id: `life-${++this.lifeSeq}`,
+        turnId: 'host',
+        type: 'showBubble',
+        payload: { text: behavior.bubble, sequence: ++this.lifeBubbleSeq, final: true },
+      });
+    }
+    this.logger.info('life.behavior', { tag: behavior.tag, action: behavior.action ?? null });
+    this.broadcast();
+  }
+
+  /** 冒烟/测试：推进生命时钟并触发一次 tick。 */
+  simulateLifeAdvance(ms: number): LifeStatus {
+    this.life?.advance(ms);
+    this.broadcast();
+    return this.status().life;
+  }
+
+  /** 冒烟/测试：模拟鼠标靠近宠物。 */
+  simulateLifeHover(): LifeStatus {
+    this.life?.onHover();
+    this.broadcast();
+    return this.status().life;
+  }
+
+  /** 冒烟/测试：模拟拖动开始/结束。 */
+  simulateLifeDrag(phase: 'start' | 'end'): LifeStatus {
+    if (phase === 'start') this.life?.onDragStart();
+    else this.life?.onDragEnd();
+    this.broadcast();
+    return this.status().life;
+  }
+
+  /** 冒烟/测试：模拟启动问候。 */
+  simulateLifeGreet(): LifeStatus {
+    this.life?.greet();
+    this.broadcast();
+    return this.status().life;
   }
 
   /** 冒烟/测试：模拟 30 分钟空闲到期，清空短期上下文。 */
@@ -753,6 +842,7 @@ export class PetApp {
   setPaused(paused: boolean): HostStatus {
     const events = this.service.setPaused(paused);
     this.eventLog.push(...events);
+    this.life?.setPaused(paused);
     if (paused) this.conversation?.pause();
     else this.conversation?.resume();
     this.store.patch({ paused });
@@ -1016,6 +1106,7 @@ export class PetApp {
   private handleDrag(payload: DragPayload): void {
     if (!this.petWin) return;
     if (payload.phase === 'start') {
+      this.life?.onDragStart();
       this.dragState = {
         startX: payload.screenX,
         startY: payload.screenY,
@@ -1037,6 +1128,7 @@ export class PetApp {
     }
     if (payload.phase === 'end') {
       this.dragState = null;
+      this.life?.onDragEnd();
       this.persistPetBounds();
     }
   }
@@ -1333,6 +1425,9 @@ export class PetApp {
     ipcMain.on(IPC.petReady, () => this.broadcast());
     ipcMain.on(IPC.petSetIgnoreMouse, (_event, ignore: unknown) => this.setIgnoreMouse(ignore === true));
     ipcMain.on(IPC.petDrag, (_event, payload: DragPayload) => this.handleDrag(payload));
+    ipcMain.on(IPC.petHover, (_event, entering: unknown) => {
+      if (entering === true) this.life?.onHover();
+    });
     ipcMain.on(IPC.petClicked, () => this.openBubble());
 
     ipcMain.handle(IPC.hostGetState, () => this.status());

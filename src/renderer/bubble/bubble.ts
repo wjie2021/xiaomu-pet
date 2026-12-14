@@ -6,6 +6,7 @@
  */
 import type { HostStatus, TranscriptEntry, MemoryEntry, SkinLibraryEntry } from '../../shared/ipc.ts';
 import { budgetHint } from '../../core/safety/usage.ts';
+import { LIFE_ACTIVITY_LABEL, LIFE_MOOD_LABEL } from '../../shared/life.ts';
 
 const api = window.xiaomu;
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -68,6 +69,7 @@ function render(next: HostStatus): void {
   timeUsage(chat);
   renderVoice(next.voice);
   renderMemory(next);
+  renderLife(next.life);
 
   if (chat.modelNote) setNote(chat.modelNote);
   else if (chat.lastError) setNote(`失败：${chat.lastError.message}`, true);
@@ -103,6 +105,22 @@ function renderVoice(voice: HostStatus['voice']): void {
   if (voice.lastError) parts.push(`错误：${voice.lastError}`);
   audioLine.textContent = parts.join(' · ');
   ($('stop-speech') as HTMLButtonElement).hidden = !voice.speaking && voice.queued === 0;
+}
+
+function renderLife(life: HostStatus['life']): void {
+  const line = $('life-line');
+  if (!life) {
+    line.textContent = '';
+    return;
+  }
+  const parts = [
+    `心情：${LIFE_MOOD_LABEL[life.mood]}`,
+    `精力 ${life.energy}`,
+    `熟悉度 ${life.familiarity}%`,
+    `当前：${LIFE_ACTIVITY_LABEL[life.activity]}`,
+  ];
+  if (life.paused) parts.push('勿扰中');
+  line.textContent = parts.join(' · ');
 }
 
 // ------------------------------------------------------------------ 长期记忆

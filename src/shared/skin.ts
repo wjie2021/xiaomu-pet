@@ -43,7 +43,16 @@ export interface ValidatedSkin {
 export const SKIN_VERSION = 1;
 export const SUPPORTED_SKIN_VERSIONS = [1] as const;
 export const REQUIRED_ACTIONS = ['idle'] as const;
-export const RECOMMENDED_ACTIONS = ['listen', 'think', 'speak', 'nod', 'error'] as const;
+export const RECOMMENDED_ACTIONS = [
+  'listen',
+  'think',
+  'speak',
+  'nod',
+  'error',
+  'rest',
+  'stretch',
+  'look',
+] as const;
 
 export const SKIN_LIMITS = {
   maxManifestBytes: 256 * 1024,

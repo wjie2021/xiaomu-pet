@@ -33,6 +33,7 @@ export function defaultSettings(): AppSettings {
     ttsVoice: null,
     memoryEnabled: true,
     personaStyle: 'concise',
+    life: { familiarity: 0, interactions: 0 },
   };
 }
 
@@ -89,8 +90,19 @@ export function sanitizeSettings(raw: unknown): { settings: AppSettings; dropped
     ttsVoice: parseOptionalString(raw.ttsVoice, 64),
     memoryEnabled: typeof raw.memoryEnabled === 'boolean' ? raw.memoryEnabled : base.memoryEnabled,
     personaStyle: raw.personaStyle === 'warm' ? 'warm' : 'concise',
+    life: sanitizeLife(raw.life),
   };
   return { settings, droppedCredentialKeys };
+}
+
+function sanitizeLife(raw: unknown): { familiarity: number; interactions: number } {
+  const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const familiarity = Number(source.familiarity);
+  const interactions = Number(source.interactions);
+  return {
+    familiarity: Number.isFinite(familiarity) ? Math.min(100, Math.max(0, Math.round(familiarity))) : 0,
+    interactions: Number.isFinite(interactions) ? Math.min(1_000_000, Math.max(0, Math.floor(interactions))) : 0,
+  };
 }
 
 function parseOptionalString(value: unknown, maxLength: number): string | null {

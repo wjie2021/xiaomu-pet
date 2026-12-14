@@ -16,6 +16,7 @@ const api: XiaomuApi = {
     },
     setIgnoreMouse: (ignore) => ipcRenderer.send(IPC.petSetIgnoreMouse, ignore),
     drag: (payload) => ipcRenderer.send(IPC.petDrag, payload),
+    hover: (entering) => ipcRenderer.send(IPC.petHover, entering),
     clicked: () => ipcRenderer.send(IPC.petClicked),
     speechEnded: (audioRef) => ipcRenderer.send(IPC.petSpeechEnded, audioRef),
   },

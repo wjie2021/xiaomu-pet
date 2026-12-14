@@ -210,6 +210,32 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
 
   petApp.openBubble();
   await sleep(800);
+
+  // ADR-0012 / W-35：生命行为系统（本地状态机，不调用模型）
+  const greetLife = petApp.simulateLifeGreet();
+  add('life-greet', greetLife.lastBehavior === 'greet' && greetLife.activity === 'greet', `activity=${greetLife.activity}`);
+  const hoverLife = petApp.simulateLifeHover();
+  add('life-hover-look', hoverLife.lastBehavior === 'look', `last=${hoverLife.lastBehavior ?? ''}`);
+  const dragStartLife = petApp.simulateLifeDrag('start');
+  const dragEndLife = petApp.simulateLifeDrag('end');
+  add(
+    'life-drag-stretch',
+    dragStartLife.lastBehavior === 'stretch' && dragEndLife.lastBehavior === 'look',
+    `start=${dragStartLife.lastBehavior ?? ''} end=${dragEndLife.lastBehavior ?? ''}`,
+  );
+  const restLife = petApp.simulateLifeAdvance(6 * 60_000);
+  add('life-idle-rest', restLife.activity === 'rest', `activity=${restLife.activity}`);
+  petApp.setPaused(true);
+  const pausedLife = petApp.simulateLifeAdvance(10 * 60_000);
+  petApp.setPaused(false);
+  const resumeLife = petApp.simulateLifeHover();
+  petApp.openBubble();
+  add(
+    'life-pause-silent',
+    pausedLife.paused && pausedLife.activity === 'idle' && resumeLife.lastBehavior === 'look',
+    `paused=${pausedLife.paused} activity=${pausedLife.activity}`,
+  );
+  await sleep(800);
   add('bubble-window', !!petApp.windows.bubble && petApp.windows.bubble!.isVisible(), '对话面板已打开');
 
   // W-07 / A03：真实宿主里的对话（冒烟用模拟服务）
@@ -266,6 +292,9 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
       ? await waitFor(() => !conversation.status().active, 8000)
       : false;
     add('chat-retry', retried && conversation.status().transcript.some((entry) => entry.role === 'assistant'), `ok=${retryResult.ok}`);
+
+    add('life-familiarity', petApp.status().life.interactions >= 1, `interactions=${petApp.status().life.interactions} familiarity=${petApp.status().life.familiarity}`);
+    add('life-status', !!petApp.status().life && ['idle', 'greet', 'rest', 'stretch', 'look', 'chat'].includes(petApp.status().life.activity), `activity=${petApp.status().life.activity}`);
 
     // 新会话清空短期上下文
     conversation.newSession();

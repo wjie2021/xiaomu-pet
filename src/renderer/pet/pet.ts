@@ -141,13 +141,22 @@ function handleSpeaking(status: HostStatus): void {
   void playAudio(audioRef);
 }
 
+let hovered = false;
 window.addEventListener('mousemove', (event) => {
   if (drag) return;
   const overPet = hitTest(event);
   notifyIgnore(!overPet);
+  if (overPet !== hovered) {
+    hovered = overPet;
+    api.pet.hover(overPet);
+  }
 });
 
 window.addEventListener('mouseleave', () => {
+  if (hovered) {
+    hovered = false;
+    api.pet.hover(false);
+  }
   if (!drag) notifyIgnore(true);
 });
 

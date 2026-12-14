@@ -8,10 +8,13 @@ import { loadSkin, readRawManifest, skinsDir } from './helpers/skins.ts';
 test('两套测试皮肤都能通过校验', () => {
   const a = loadSkin('xiaomu-test-a');
   const b = loadSkin('xiaomu-test-b');
-  assert.deepEqual(a.actions.sort(), ['error', 'idle', 'listen', 'nod', 'speak', 'think']);
+  assert.deepEqual(
+    a.actions.sort(),
+    ['error', 'idle', 'listen', 'look', 'nod', 'rest', 'speak', 'stretch', 'think'],
+  );
   assert.deepEqual(b.actions.sort(), ['idle', 'listen', 'speak', 'think']);
   assert.equal(a.missingRecommended.length, 0);
-  assert.deepEqual(b.missingRecommended, ['nod', 'error']);
+  assert.deepEqual(b.missingRecommended, ['nod', 'error', 'rest', 'stretch', 'look']);
   assert.equal(a.manifest.sounds?.tap?.file, 'sounds/tap.wav');
 });
 

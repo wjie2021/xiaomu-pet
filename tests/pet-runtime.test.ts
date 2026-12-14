@@ -222,7 +222,10 @@ test('能力报告包含动作与音效清单', () => {
   const { runtime } = setup();
   const capabilities = runtime.getCapabilities();
   assert.equal(capabilities.version, 1);
-  assert.deepEqual(capabilities.actions.sort(), ['error', 'idle', 'listen', 'nod', 'speak', 'think'].sort());
+  assert.deepEqual(
+    capabilities.actions.sort(),
+    ['error', 'idle', 'listen', 'look', 'nod', 'rest', 'speak', 'stretch', 'think'].sort(),
+  );
   assert.deepEqual(capabilities.sounds, ['tap']);
   assert.equal(capabilities.supportsLipSync, false);
   assert.equal(capabilities.framesPerAction.nod, 2);
