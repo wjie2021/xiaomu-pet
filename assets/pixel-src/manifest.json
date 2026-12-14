@@ -1,0 +1,196 @@
+{
+  "width": 160,
+  "height": 224,
+  "parts": {
+    "head": {
+      "image": "head.png",
+      "mask": "head-mask.png",
+      "palette": {
+        "hair": "#80502f",
+        "skin": "#f7bb85",
+        "top": "#969b6c",
+        "bottom": "#303040"
+      }
+    },
+    "head-blink": {
+      "image": "head-blink.png",
+      "mask": "head-blink-mask.png",
+      "palette": {
+        "hair": "#80502f",
+        "skin": "#f7bb85",
+        "top": "#969b6c",
+        "bottom": "#303040"
+      }
+    },
+    "head-talk": {
+      "image": "head-talk.png",
+      "mask": "head-talk-mask.png",
+      "palette": {
+        "hair": "#80502f",
+        "skin": "#f7bb85",
+        "top": "#969b6c",
+        "bottom": "#303040"
+      }
+    },
+    "hair-tousled": {
+      "image": "hair-tousled.png",
+      "mask": "hair-tousled-mask.png",
+      "palette": {
+        "hair": "#80502f",
+        "skin": "#f7bb85",
+        "top": "#969b6c",
+        "bottom": "#303040"
+      }
+    },
+    "hair-bob": {
+      "image": "hair-bob.png",
+      "mask": "hair-bob-mask.png",
+      "palette": {
+        "hair": "#cec1b5",
+        "skin": "#d99053",
+        "top": "#677b9c",
+        "bottom": "#48413e"
+      }
+    },
+    "hair-wavy": {
+      "image": "hair-wavy.png",
+      "mask": "hair-wavy-mask.png",
+      "palette": {
+        "hair": "#292b37",
+        "skin": "#945225",
+        "top": "#bf693e",
+        "bottom": "#d4bea0"
+      }
+    },
+    "jacket-torso": {
+      "image": "jacket-torso.png",
+      "mask": "jacket-torso-mask.png",
+      "palette": {
+        "hair": "#80502f",
+        "skin": "#f7bb85",
+        "top": "#969b6c",
+        "bottom": "#303040"
+      }
+    },
+    "jacket-arm-left": {
+      "image": "jacket-arm-left.png",
+      "mask": "jacket-arm-left-mask.png",
+      "palette": {
+        "hair": "#80502f",
+        "skin": "#f7bb85",
+        "top": "#969b6c",
+        "bottom": "#303040"
+      }
+    },
+    "jacket-arm-right": {
+      "image": "jacket-arm-right.png",
+      "mask": "jacket-arm-right-mask.png",
+      "palette": {
+        "hair": "#80502f",
+        "skin": "#f7bb85",
+        "top": "#969b6c",
+        "bottom": "#303040"
+      }
+    },
+    "sweatshirt-torso": {
+      "image": "sweatshirt-torso.png",
+      "mask": "sweatshirt-torso-mask.png",
+      "palette": {
+        "hair": "#cec1b5",
+        "skin": "#d99053",
+        "top": "#677b9c",
+        "bottom": "#48413e"
+      }
+    },
+    "sweatshirt-arm-left": {
+      "image": "sweatshirt-arm-left.png",
+      "mask": "sweatshirt-arm-left-mask.png",
+      "palette": {
+        "hair": "#cec1b5",
+        "skin": "#d99053",
+        "top": "#677b9c",
+        "bottom": "#48413e"
+      }
+    },
+    "sweatshirt-arm-right": {
+      "image": "sweatshirt-arm-right.png",
+      "mask": "sweatshirt-arm-right-mask.png",
+      "palette": {
+        "hair": "#cec1b5",
+        "skin": "#d99053",
+        "top": "#677b9c",
+        "bottom": "#48413e"
+      }
+    },
+    "sweater-torso": {
+      "image": "sweater-torso.png",
+      "mask": "sweater-torso-mask.png",
+      "palette": {
+        "hair": "#292b37",
+        "skin": "#945225",
+        "top": "#bf693e",
+        "bottom": "#d4bea0"
+      }
+    },
+    "sweater-arm-left": {
+      "image": "sweater-arm-left.png",
+      "mask": "sweater-arm-left-mask.png",
+      "palette": {
+        "hair": "#292b37",
+        "skin": "#945225",
+        "top": "#bf693e",
+        "bottom": "#d4bea0"
+      }
+    },
+    "sweater-arm-right": {
+      "image": "sweater-arm-right.png",
+      "mask": "sweater-arm-right-mask.png",
+      "palette": {
+        "hair": "#292b37",
+        "skin": "#945225",
+        "top": "#bf693e",
+        "bottom": "#d4bea0"
+      }
+    },
+    "trousers-leg-left": {
+      "image": "trousers-leg-left.png",
+      "mask": "trousers-leg-left-mask.png",
+      "palette": {
+        "hair": "#292b37",
+        "skin": "#945225",
+        "top": "#bf693e",
+        "bottom": "#d4bea0"
+      }
+    },
+    "trousers-leg-right": {
+      "image": "trousers-leg-right.png",
+      "mask": "trousers-leg-right-mask.png",
+      "palette": {
+        "hair": "#292b37",
+        "skin": "#945225",
+        "top": "#bf693e",
+        "bottom": "#d4bea0"
+      }
+    },
+    "shorts-leg-left": {
+      "image": "shorts-leg-left.png",
+      "mask": "shorts-leg-left-mask.png",
+      "palette": {
+        "hair": "#cec1b5",
+        "skin": "#d99053",
+        "top": "#677b9c",
+        "bottom": "#48413e"
+      }
+    },
+    "shorts-leg-right": {
+      "image": "shorts-leg-right.png",
+      "mask": "shorts-leg-right-mask.png",
+      "palette": {
+        "hair": "#cec1b5",
+        "skin": "#d99053",
+        "top": "#677b9c",
+        "bottom": "#48413e"
+      }
+    }
+  }
+}

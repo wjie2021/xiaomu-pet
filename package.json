@@ -18,6 +18,7 @@
     "package": "npm run build && node scripts/package.mjs",
     "skins": "python scripts/gen_skins.py",
     "skins:human": "python scripts/gen_human_skin.py",
+    "skins:pixel": "python scripts/gen_pixel_skin.py",
     "icons": "python scripts/gen_icons.py",
     "start": "npm run build && node scripts/electron-run.mjs",
     "smoke": "npm run build && node scripts/electron-run.mjs --smoke",

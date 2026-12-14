@@ -211,7 +211,21 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
   petApp.openBubble();
   await sleep(800);
 
-  // ADR-0013 / PM：默认人形外观（过渡版），要求可加载、动作完整、有预览
+  // 默认形象：像素 Q 版外观，要求库内存在、预览可读、生命行为动作齐全。
+  // 本检查自己切到 pixel；随后的 human-skin 检查会切回人形，后续用例不受影响。
+  const pixelSkin = petApp.skinLibrary().find((entry) => entry.id === 'xiaomu-pixel');
+  const pixelStatus = petApp.switchSkin('xiaomu-pixel');
+  add(
+    'pixel-skin',
+    !!pixelSkin &&
+      (petApp.skinPreview('xiaomu-pixel') ?? '').startsWith('data:image/png') &&
+      ['nod', 'rest', 'stretch', 'look'].every((action) =>
+        pixelStatus.capabilities.actions.includes(action),
+      ),
+    `found=${!!pixelSkin} current=${pixelStatus.snapshot.skinId} actions=${pixelStatus.capabilities.actions.join(',')}`,
+  );
+
+  // ADR-0013 / PM：人形外观（过渡版）保留回归检查，要求可加载、动作完整、有预览
   const humanSkin = petApp.skinLibrary().find((entry) => entry.id === 'xiaomu-human');
   const humanStatus = petApp.switchSkin('xiaomu-human');
   add(

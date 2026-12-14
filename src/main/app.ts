@@ -151,10 +151,11 @@ export class PetApp {
     }
     const saved = this.store.get();
     this.memoryStore.setEnabled(saved.memoryEnabled);
-    // 默认形象优先使用「人形外观」；测试外观只用于回归与验收。
-    const defaultSkinId = this.skins.some((skin) => skin.manifest.id === 'xiaomu-human')
-      ? 'xiaomu-human'
-      : this.skins[0]!.manifest.id;
+    // 默认形象优先级链：像素 Q 版 > 人形外观 > 第一个可用皮肤；用户已保存的 skinId 仍然优先。
+    // 测试外观只用于回归与验收。
+    const defaultSkinId =
+      ['xiaomu-pixel', 'xiaomu-human'].find((id) => this.skins.some((skin) => skin.manifest.id === id)) ??
+      this.skins[0]!.manifest.id;
     const currentSkinId =
       saved.skinId && this.skins.some((skin) => skin.manifest.id === saved.skinId)
         ? saved.skinId
