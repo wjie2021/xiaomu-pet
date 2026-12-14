@@ -1,0 +1,165 @@
+{
+  "generatedAt": "2026-12-14T03:57:09.400Z",
+  "userDataDir": "C:\\Users\\123\\AppData\\Local\\Temp\\xiaomu-smoke-114736",
+  "passed": true,
+  "checks": [
+    {
+      "name": "capabilities",
+      "ok": true,
+      "detail": "skin=xiaomu-test-a actions=idle,listen,think,speak,nod,error"
+    },
+    {
+      "name": "frame-url",
+      "ok": true,
+      "detail": "file://D:/0my/github/xiaomu-pet/skins/xiaomu-test-a/frames/idle-2.png"
+    },
+    {
+      "name": "bounds-on-screen",
+      "ok": true,
+      "detail": "bounds={\"x\":864,\"y\":420,\"width\":192,\"height\":192} displays=显示器 1@1x"
+    },
+    {
+      "name": "always-on-top",
+      "ok": true,
+      "detail": "isAlwaysOnTop=true"
+    },
+    {
+      "name": "transparent-render",
+      "ok": true,
+      "detail": "cornerAlpha=0 opaqueRatio=0.306 size=192x192"
+    },
+    {
+      "name": "idle-memory",
+      "ok": true,
+      "detail": "287.0 MB / 3 个进程（单只宠物待机，门槛 300MB）| Browser=129.0MB Utility=68.0MB Tab=90.0MB"
+    },
+    {
+      "name": "command-think",
+      "ok": true,
+      "detail": "think"
+    },
+    {
+      "name": "bubble-text",
+      "ok": true,
+      "detail": "先给结论：选「仅预览」。"
+    },
+    {
+      "name": "sound-once",
+      "ok": true,
+      "detail": "soundPlayed=1 duplicate=1"
+    },
+    {
+      "name": "skin-switch",
+      "ok": true,
+      "detail": "skin=xiaomu-test-b actions=idle,listen,think,speak"
+    },
+    {
+      "name": "skin-render-differs",
+      "ok": true,
+      "detail": "a=2043B b=2047B"
+    },
+    {
+      "name": "missing-action-fallback",
+      "ok": true,
+      "detail": "unsupported_action=1"
+    },
+    {
+      "name": "recover-offscreen",
+      "ok": true,
+      "detail": "bounds={\"x\":1720,\"y\":100,\"width\":192,\"height\":192} recovered=true"
+    },
+    {
+      "name": "settings-persisted",
+      "ok": true,
+      "detail": "C:\\Users\\123\\AppData\\Local\\Temp\\xiaomu-smoke-114736\\settings.json"
+    },
+    {
+      "name": "capture-sources",
+      "ok": true,
+      "detail": "screens=1 windows=8"
+    },
+    {
+      "name": "capture-result",
+      "ok": true,
+      "detail": "1920x1080"
+    },
+    {
+      "name": "bubble-window",
+      "ok": true,
+      "detail": "对话面板已打开"
+    },
+    {
+      "name": "lab-window-render",
+      "ok": true,
+      "detail": "opaqueRatio=1.000 804x635"
+    },
+    {
+      "name": "memory-after-features",
+      "ok": true,
+      "detail": "543.3 MB / 4 个进程（已打开对话面板与样机，仅记录）"
+    }
+  ],
+  "diagnostics": {
+    "ignoreMouse": true,
+    "shortcutOk": false,
+    "recovered": true,
+    "skinErrors": [],
+    "stats": {
+      "captured": 1,
+      "sent": 0,
+      "cancelled": 0,
+      "permissionDenials": []
+    },
+    "events": [
+      {
+        "type": "actionStarted",
+        "turnId": "smoke-1797220631114",
+        "action": "think"
+      },
+      {
+        "type": "bubbleUpdated",
+        "turnId": "smoke-1797220631114",
+        "text": "先给结论：选「仅预览」。",
+        "sequence": 1,
+        "final": true
+      },
+      {
+        "type": "actionFinished",
+        "turnId": "smoke-1797220631114",
+        "action": "think"
+      },
+      {
+        "type": "soundPlayed",
+        "turnId": "smoke-1797220631114",
+        "soundId": "tap"
+      },
+      {
+        "type": "failed",
+        "turnId": "smoke-1797220631114",
+        "code": "duplicate_command",
+        "detail": "smoke-1797220631114-3"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "smoke-1797220631114",
+        "action": "nod"
+      },
+      {
+        "type": "skinLoaded",
+        "skinId": "xiaomu-test-b",
+        "previousSkinId": "xiaomu-test-a"
+      },
+      {
+        "type": "failed",
+        "turnId": "smoke-1797220631114",
+        "code": "unsupported_action",
+        "detail": "nod"
+      },
+      {
+        "type": "actionStarted",
+        "turnId": "smoke-1797220631114",
+        "action": "idle"
+      }
+    ]
+  }
+}
