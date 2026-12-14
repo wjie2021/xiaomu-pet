@@ -151,10 +151,14 @@ export class PetApp {
     }
     const saved = this.store.get();
     this.memoryStore.setEnabled(saved.memoryEnabled);
+    // 默认形象优先使用「人形外观」；测试外观只用于回归与验收。
+    const defaultSkinId = this.skins.some((skin) => skin.manifest.id === 'xiaomu-human')
+      ? 'xiaomu-human'
+      : this.skins[0]!.manifest.id;
     const currentSkinId =
       saved.skinId && this.skins.some((skin) => skin.manifest.id === saved.skinId)
         ? saved.skinId
-        : this.skins[0]!.manifest.id;
+        : defaultSkinId;
     this.service = new PetService({ skins: this.skins, currentSkinId });
     if (saved.muted) this.service.setMuted(true);
     if (saved.paused) this.service.setPaused(true);

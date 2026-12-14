@@ -211,6 +211,18 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
   petApp.openBubble();
   await sleep(800);
 
+  // ADR-0013 / PM：默认人形外观（过渡版），要求可加载、动作完整、有预览
+  const humanSkin = petApp.skinLibrary().find((entry) => entry.id === 'xiaomu-human');
+  const humanStatus = petApp.switchSkin('xiaomu-human');
+  add(
+    'human-skin',
+    !!humanSkin &&
+      (petApp.skinPreview('xiaomu-human') ?? '').startsWith('data:image/png') &&
+      humanStatus.capabilities.actions.includes('nod') &&
+      humanStatus.capabilities.actions.includes('rest'),
+    `found=${!!humanSkin} current=${humanStatus.snapshot.skinId}`,
+  );
+
   // ADR-0012 / W-35：生命行为系统（本地状态机，不调用模型）
   const greetLife = petApp.simulateLifeGreet();
   add('life-greet', greetLife.lastBehavior === 'greet' && greetLife.activity === 'greet', `activity=${greetLife.activity}`);
