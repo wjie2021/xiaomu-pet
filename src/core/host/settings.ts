@@ -65,8 +65,11 @@ export function sanitizeSettings(raw: unknown): { settings: AppSettings; dropped
   const base = defaultSettings();
   if (!isRecord(raw)) return { settings: base, droppedCredentialKeys: [] };
 
-  const droppedCredentialKeys = Object.keys(raw).filter((key) =>
-    FORBIDDEN_KEYS.some((forbidden) => key.toLowerCase().includes(forbidden.toLowerCase())),
+  const knownKeys = new Set(Object.keys(base));
+  const droppedCredentialKeys = Object.keys(raw).filter(
+    (key) =>
+      !knownKeys.has(key) &&
+      FORBIDDEN_KEYS.some((forbidden) => key.toLowerCase().includes(forbidden.toLowerCase())),
   );
 
   const settings: AppSettings = {

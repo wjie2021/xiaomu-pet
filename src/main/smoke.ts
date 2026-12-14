@@ -109,6 +109,20 @@ export async function runSmoke(petApp: PetApp, userDataDir: string): Promise<num
     `${idleMB.toFixed(1)} MB / ${idleMetrics.length} 个进程（单只宠物待机，门槛 300MB）| ${breakdown}`,
   );
 
+  // 待机 CPU 采样：这里只做短时 sanity（30 分钟门槛需要长跑，见验收记录）。
+  const cpuSamples: number[] = [];
+  for (let index = 0; index < 5; index += 1) {
+    await sleep(500);
+    const metrics = app.getAppMetrics();
+    cpuSamples.push(metrics.reduce((sum, metric) => sum + metric.cpu.percentCPUUsage, 0));
+  }
+  const cpuAvg = cpuSamples.reduce((sum, value) => sum + value, 0) / cpuSamples.length;
+  add(
+    'idle-cpu-sample',
+    cpuAvg >= 0 && cpuAvg <= 10,
+    `短时平均 ${cpuAvg.toFixed(2)}%（sanity 上限 10%；30 分钟长跑门槛 ≤2% 见 acceptance-v1.0-rc）`,
+  );
+
   send(`${turn}-1`, 'playAction', { name: 'think' });
   await sleep(200);
   add('command-think', petApp.status().snapshot.action === 'think', petApp.status().snapshot.action);
