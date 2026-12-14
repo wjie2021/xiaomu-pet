@@ -21,7 +21,9 @@
     "start": "npm run build && node scripts/electron-run.mjs",
     "smoke": "npm run build && node scripts/electron-run.mjs --smoke",
     "lab": "npm run build && node scripts/electron-run.mjs --lab",
-    "demo:a02": "node --import tsx scripts/demo-a02.ts"
+    "demo:a02": "node --import tsx scripts/demo-a02.ts",
+    "real:check": "node scripts/electron-run.mjs --real-check --image --speech --app-chat",
+    "real:configure": "node scripts/electron-run.mjs --configure-model"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

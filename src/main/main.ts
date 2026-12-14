@@ -7,9 +7,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { PetApp } from './app.ts';
 import { runSmoke } from './smoke.ts';
+import { runRealModelCheck, configureModelFromEnv } from './real-check.ts';
 
 const smoke = process.argv.includes('--smoke');
 const lab = process.argv.includes('--lab');
+const realCheck = process.argv.includes('--real-check');
+const configureModel = process.argv.includes('--configure-model');
+const toolMode = realCheck || configureModel;
 
 // 2D 小窗口不需要 GPU：关闭硬件加速与 GPU 合成，避免常驻 GPU 进程占用（R-04 / 300MB 门槛）。
 // 代价是软件光栅化；对 192×192、8fps 的透明窗可以忽略。V0.5 若引入骨骼动画再重新评估。
@@ -23,7 +27,7 @@ if (smoke) {
   app.setPath('userData', path.join(os.tmpdir(), `xiaomu-smoke-${process.pid}`));
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (!toolMode && !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   let petApp: PetApp | null = null;
@@ -33,6 +37,17 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
+    // 真实模型验收/配置工具：不创建窗口，跑完即退出。
+    if (toolMode) {
+      try {
+        const code = configureModel ? configureModelFromEnv() : await runRealModelCheck();
+        app.exit(code);
+      } catch (error) {
+        console.log(JSON.stringify({ mode: realCheck ? 'real-check' : 'configure-model', ok: false, error: (error as Error).message }));
+        app.exit(1);
+      }
+      return;
+    }
     app.setAppUserModelId('com.xiaomu.pet');
     try {
       petApp = new PetApp({ smoke });

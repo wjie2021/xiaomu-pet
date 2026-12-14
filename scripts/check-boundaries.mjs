@@ -46,6 +46,10 @@ const rules = [
     describe: '不得从环境变量读取模型/服务凭据（凭据只能来自系统凭据存储模块）',
     applies: () => true,
     test: (rel, text) => {
+      // 例外：main/real-check.ts 是「--real-check / --configure-model」测试工具，
+      // 只在显式工具模式运行（不进入 smoke/正常启动路径），密钥仅从环境变量读入内存、
+      // 不写盘；配置 GUI 时仍写入系统凭据存储。
+      if (rel === 'main/real-check.ts') return [];
       const hits = [];
       const re = /process\.env\.[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*/g;
       for (const match of text.matchAll(re)) hits.push(match[0]);
